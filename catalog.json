@@ -58,6 +58,14 @@
       "description": "Contacts, dialer, call history, incoming calls and call recording. Replaces your phone app when set as default, so try it on a spare phone first.",
       "minSdk": 29,
       "experimental": true
+    },
+    {
+      "name": "Pinpoint",
+      "package": "io.github.amandhakar.pinpoint",
+      "repo": "aman-dhakar-191/Pinpoint",
+      "description": "A map app built on Google Maps. Early build: just the map for now, more features coming.",
+      "minSdk": 26,
+      "experimental": true
     }
   ],
   "prereleaseApps": [
