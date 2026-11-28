@@ -63,7 +63,7 @@
       "name": "Pinpoint",
       "package": "io.github.amandhakar.pinpoint",
       "repo": "aman-dhakar-191/Pinpoint",
-      "description": "A map app built on Google Maps. Early build: just the map for now, more features coming.",
+      "description": "A map app built on Google Maps. Shows where you are, and long-press a spot for turn-by-turn navigation there.",
       "minSdk": 26,
       "experimental": true
     }
