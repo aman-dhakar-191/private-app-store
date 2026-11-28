@@ -63,7 +63,7 @@
       "name": "Pinpoint",
       "package": "io.github.amandhakar.pinpoint",
       "repo": "aman-dhakar-191/Pinpoint",
-      "description": "A map app built on Google Maps. Search for places or tap one to pin it, save Home, Work and favourites, and get turn-by-turn navigation by car, two-wheeler or on foot. Follow a friend who shares their live location, or meet in the middle.",
+      "description": "A map app built on Google Maps. Search for places or tap one to pin it, save Home, Work and favourites, and get turn-by-turn navigation by car, two-wheeler or on foot. Share live location with a friend: you both see each other and where the other is heading, and either of you can follow or meet halfway.",
       "minSdk": 26,
       "experimental": true
     }
