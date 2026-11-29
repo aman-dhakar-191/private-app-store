@@ -3,6 +3,7 @@ package com.amandhakar.appstore
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -198,7 +200,25 @@ private fun Hero(item: AppItem) {
         if (detail != null) {
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        SilentUpdateHint(item)
     }
+}
+
+/** For an installed app: whether its updates can skip Android's confirm screen. */
+@Composable
+private fun SilentUpdateHint(item: AppItem) {
+    val context = LocalContext.current
+    val pkg = item.app.packageName
+    if (item.installedVersion == null || pkg == context.packageName) return
+    val hint = remember(pkg, item.installedVersion) {
+        SilentUpdates.hint(Build.VERSION.SDK_INT, SilentUpdates.qualifies(context, pkg))
+    } ?: return
+    Text(
+        hint,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
