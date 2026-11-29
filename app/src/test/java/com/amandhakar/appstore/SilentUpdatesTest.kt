@@ -1,0 +1,43 @@
+package com.amandhakar.appstore
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SilentUpdatesTest {
+    private val store = "com.amandhakar.appstore"
+    private val app = "io.github.amandhakar.pinpoint"
+
+    @Test fun beforeAndroid12NothingIsSilent() =
+        assertFalse(SilentUpdates.qualifies(30, store, app, store, null))
+
+    @Test fun appsTheStoreInstalledQualify() =
+        assertTrue(SilentUpdates.qualifies(33, store, app, store, null))
+
+    @Test fun appsAnotherAppInstalledDoNot() =
+        assertFalse(SilentUpdates.qualifies(33, store, app, "com.mi.android.globalFileexplorer", null))
+
+    @Test fun unknownInstallerDoesNot() =
+        assertFalse(SilentUpdates.qualifies(33, store, app, null, null))
+
+    @Test fun anotherUpdateOwnerBlocksIt() =
+        assertFalse(SilentUpdates.qualifies(34, store, app, store, "com.android.vending"))
+
+    @Test fun theStoreAsUpdateOwnerIsFine() =
+        assertTrue(SilentUpdates.qualifies(34, store, app, store, store))
+
+    @Test fun theStoreUpdatingItselfQualifies() =
+        assertTrue(SilentUpdates.qualifies(33, store, store, "com.mi.android.globalFileexplorer", null))
+
+    @Test fun noHintBeforeAndroid12() = assertNull(SilentUpdates.hint(30, false))
+
+    @Test fun hintWhenItQualifies() =
+        assertEquals("Updates install without asking", SilentUpdates.hint(31, true))
+
+    @Test fun hintWhenItDoesNot() = assertEquals(
+        "Another app installed this one, so Android asks once on the next update",
+        SilentUpdates.hint(35, false),
+    )
+}

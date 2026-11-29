@@ -192,7 +192,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val pkg = item.app.packageName
         val current = item.download
         if (current != null && current !is DownloadState.Failed) return
-        launchJob(pkg) { runDownload(release) { setItemDownload(pkg, it) } }
+        launchJob(pkg) { runDownload(release, pkg) { setItemDownload(pkg, it) } }
     }
 
     /** Stops an app's download. If it was only waiting its turn in Update all, it is taken out of the queue. */
@@ -212,7 +212,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val release = _state.value.storeUpdate ?: return
         val current = _state.value.storeDownload
         if (current != null && current !is DownloadState.Failed) return
-        launchJob(STORE_KEY) { runDownload(release) { st -> _state.update { it.copy(storeDownload = st) } } }
+        launchJob(STORE_KEY) { runDownload(release, BuildConfig.APPLICATION_ID) { st -> _state.update { it.copy(storeDownload = st) } } }
     }
 
     fun cancelStoreDownload() {
@@ -224,8 +224,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Updates every app that has an update, one after another: each is downloaded, then Android
-     * asks for its confirmation, and only when that is answered does the next one start. The
+     * Updates every app that has an update, one after another: each is downloaded and installed
+     * (Android asks for confirmation only when it won't let the store update silently), and only
+     * when that is done does the next one start. The
      * store's own update is not part of this, because installing it restarts the store.
      */
     fun updateAll(experimental: Boolean = false) {
@@ -246,7 +247,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                         setItemDownload(pkg, null)
                         continue
                     }
-                    launchJob(pkg) { runDownload(release) { setItemDownload(pkg, it) } }.join()
+                    launchJob(pkg) { runDownload(release, pkg) { setItemDownload(pkg, it) } }.join()
                 }
             } finally {
                 // Cancelled part-way: the one running stops and the ones still waiting are dropped.
@@ -280,7 +281,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      * when Android installed it. A failure becomes a [DownloadState.Failed] to show (with Retry);
      * cancelling clears the state.
      */
-    private suspend fun runDownload(release: Release, set: (DownloadState?) -> Unit): Boolean {
+    private suspend fun runDownload(release: Release, pkg: String, set: (DownloadState?) -> Unit): Boolean {
         val context = getApplication<Application>()
         set(DownloadState.Downloading(0, 0))
         return try {
@@ -288,7 +289,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 set(DownloadState.Downloading(done, total))
             }
             set(DownloadState.Installing)
-            val installed = Installer.install(context, apk)
+            val installed = Installer.install(context, apk, pkg)
             // The result comes when the person answers Android's confirmation screen, so allow for that.
             val ok = withTimeoutOrNull(INSTALL_WAIT_MS) { installed.await() } == true
             set(null)

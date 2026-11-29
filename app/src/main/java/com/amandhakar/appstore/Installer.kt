@@ -97,13 +97,23 @@ object Installer {
     }
 
     /**
-     * Hands the APK to Android, which then shows its own install confirmation. Returns at once with a
-     * result that completes with true once Android has installed it, or false if it was cancelled
-     * or failed.
+     * Hands the APK to Android. On Android 12 and later the store asks Android to skip its
+     * confirmation screen, which Android allows only for updates of apps the store installed (and
+     * for the store updating itself); everything else still gets Android's confirmation. Returns at
+     * once with a result that completes with true once Android has installed it, or false if it
+     * was cancelled or failed.
+     *
+     * [packageName] is the app the APK should be. Android then refuses an APK of another app.
      */
-    suspend fun install(context: Context, apk: File): Deferred<Boolean> = withContext(Dispatchers.IO) {
+    suspend fun install(context: Context, apk: File, packageName: String? = null): Deferred<Boolean> = withContext(Dispatchers.IO) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        if (!packageName.isNullOrBlank()) params.setAppPackageName(packageName)
+        if (Build.VERSION.SDK_INT >= 31) {
+            // Needs UPDATE_PACKAGES_WITHOUT_USER_ACTION in the manifest. When Android won't allow it,
+            // it still asks, through STATUS_PENDING_USER_ACTION below.
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
         val sessionId = installer.createSession(params)
         // Registered before committing, so a quick answer can't be missed.
         val result = CompletableDeferred<Boolean>()
