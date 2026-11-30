@@ -5,11 +5,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 
 /**
- * Whether Android will let the store update an installed app without its confirm screen.
- * Android 12+ allows that only when the store is the app's installer of record and, on Android
- * 14+, no other app has claimed its updates. The store updating itself also qualifies.
- * Android can still ask for other reasons (for example an app that targets a very old Android
- * version), so this is a hint, not a promise.
+ * Silent updates, an experimental setting (off unless switched on in About). When on, the store
+ * asks Android 12+ to skip its confirm screen. Android allows that only when the store is the
+ * app's installer of record and, on Android 14+, no other app has claimed its updates; the store
+ * updating itself also qualifies. Some phones refuse it outright: Xiaomi's HyperOS aborts the
+ * install with "Permission denied". Then the store installs again the normal way and switches the
+ * setting off.
  */
 object SilentUpdates {
 
@@ -21,20 +22,12 @@ object SilentUpdates {
         else -> installer == store
     }
 
-    /** The line on an installed app's page, or null when there is nothing to say. */
-    fun hint(sdk: Int, qualifies: Boolean, phoneRefuses: Boolean = false): String? = when {
-        sdk < 31 -> null
-        phoneRefuses -> "This phone asks you to confirm every update"
+    /** The line on an installed app's page, or null when there is nothing to say (setting off, or Android too old). */
+    fun hint(sdk: Int, enabled: Boolean, qualifies: Boolean): String? = when {
+        sdk < 31 || !enabled -> null
         qualifies -> "Updates install without asking"
         else -> "Another app installed this one, so Android asks once on the next update"
     }
-
-    /**
-     * Xiaomi's MIUI and HyperOS abort a session that asks to skip the confirm screen when it comes
-     * from an installer they don't allow ("Permission denied"), even after the person confirms.
-     */
-    fun refusesOnBrand(manufacturer: String?, brand: String?): Boolean =
-        listOf(manufacturer, brand).any { it != null && it.lowercase() in XIAOMI_BRANDS }
 
     /**
      * Whether a failed session that asked to skip the confirm screen was the phone refusing that:
@@ -47,26 +40,27 @@ object SilentUpdates {
         return aborted && !askedUser
     }
 
-    /** Whether the store should ask Android to skip the confirm screen on this phone. */
-    fun shouldTry(context: Context): Boolean = Build.VERSION.SDK_INT >= 31 && !phoneRefuses(context)
+    /** Whether this phone can use the setting at all. */
+    val supported: Boolean get() = Build.VERSION.SDK_INT >= 31
 
-    /** True when this phone is known not to allow skipping the confirm screen. */
-    fun phoneRefuses(context: Context): Boolean =
-        refusesOnBrand(Build.MANUFACTURER, Build.BRAND) ||
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_REFUSED, false)
+    fun enabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
 
-    /** Remembers that this phone refused, so later installs go the normal way straight away. */
-    fun markRefused(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_REFUSED, true).apply()
+    fun setEnabled(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ENABLED, on).apply()
     }
 
-    private val XIAOMI_BRANDS = setOf("xiaomi", "redmi", "poco")
-    private const val PREFS = "installer"
-    private const val KEY_REFUSED = "silent_refused"
+    /** Whether the store should ask Android to skip the confirm screen for the next install. */
+    fun shouldTry(context: Context): Boolean = supported && enabled(context)
+
+    /** The phone refused: the setting goes off, and the person is told why. */
+    fun markRefused(context: Context) {
+        setEnabled(context, false)
+        Installer.report("This phone doesn't allow silent updates, so the setting was switched off")
+    }
 
     fun qualifies(context: Context, pkg: String): Boolean {
         val sdk = Build.VERSION.SDK_INT
-        if (sdk < 31 || phoneRefuses(context)) return false
+        if (sdk < 31) return false
         return try {
             val source = context.packageManager.getInstallSourceInfo(pkg)
             val owner = if (sdk >= 34) source.updateOwnerPackageName else null
@@ -77,4 +71,9 @@ object SilentUpdates {
             false
         }
     }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private const val PREFS = "installer"
+    private const val KEY_ENABLED = "silent_updates"
 }

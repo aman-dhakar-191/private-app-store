@@ -26,11 +26,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -132,6 +136,8 @@ fun AboutPage(
                 }
             }
 
+            SilentUpdatesCard()
+
             GroupCard {
                 LinkRow("Store releases on GitHub") { open(AboutLinks.releases(BuildConfig.STORE_REPO)) }
                 RowDivider()
@@ -158,5 +164,43 @@ private fun LinkRow(text: String, onClick: () -> Unit) {
         Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
         Icon(StoreIcons.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Experimental: the switch for silent updates. */
+@Composable
+private fun SilentUpdatesCard() {
+    val context = LocalContext.current
+    // Re-read on every visit, since a refused install can switch it off.
+    var on by remember { mutableStateOf(SilentUpdates.enabled(context)) }
+    val supported = SilentUpdates.supported
+    GroupCard {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Silent updates", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    if (supported) {
+                        "Experimental. Updates of apps the store installed skip Android's confirm screen. " +
+                            "Some phones, like Xiaomi's, refuse; the store then asks as usual and switches this off."
+                    } else {
+                        "Needs Android 12 or newer."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = on && supported,
+                enabled = supported,
+                onCheckedChange = {
+                    SilentUpdates.setEnabled(context, it)
+                    on = it
+                },
+            )
+        }
     }
 }

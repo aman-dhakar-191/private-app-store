@@ -31,28 +31,17 @@ class SilentUpdatesTest {
     @Test fun theStoreUpdatingItselfQualifies() =
         assertTrue(SilentUpdates.qualifies(33, store, store, "com.mi.android.globalFileexplorer", null))
 
-    @Test fun noHintBeforeAndroid12() = assertNull(SilentUpdates.hint(30, false))
+    @Test fun noHintBeforeAndroid12() = assertNull(SilentUpdates.hint(30, true, false))
+
+    @Test fun noHintWhenTheSettingIsOff() = assertNull(SilentUpdates.hint(35, false, true))
 
     @Test fun hintWhenItQualifies() =
-        assertEquals("Updates install without asking", SilentUpdates.hint(31, true))
+        assertEquals("Updates install without asking", SilentUpdates.hint(31, true, true))
 
     @Test fun hintWhenItDoesNot() = assertEquals(
         "Another app installed this one, so Android asks once on the next update",
-        SilentUpdates.hint(35, false),
+        SilentUpdates.hint(35, true, false),
     )
-
-    @Test fun hintWhenThePhoneRefuses() = assertEquals(
-        "This phone asks you to confirm every update",
-        SilentUpdates.hint(35, true, phoneRefuses = true),
-    )
-
-    @Test fun xiaomiBrandsRefuse() {
-        assertTrue(SilentUpdates.refusesOnBrand("Xiaomi", "Redmi"))
-        assertTrue(SilentUpdates.refusesOnBrand("Xiaomi", "POCO"))
-        assertTrue(SilentUpdates.refusesOnBrand(null, "redmi"))
-        assertFalse(SilentUpdates.refusesOnBrand("Google", "google"))
-        assertFalse(SilentUpdates.refusesOnBrand(null, null))
-    }
 
     @Test fun permissionDeniedIsARefusal() =
         assertTrue(SilentUpdates.isRefusal(true, true, true, "INSTALL_FAILED_ABORTED: Permission denied"))
