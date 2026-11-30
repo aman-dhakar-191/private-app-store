@@ -23,11 +23,10 @@ every app is a GitHub repo, every version is a release with an `.apk` attached.
    index hasn't picked up yet. If that call fails it says so and shows the index's version.
 7. Install downloads the APK, checks it against the SHA-256 GitHub published for that file (a
    corrupted or swapped download is refused and deleted), and hands it to Android's package
-   installer. A new install gets the normal system confirmation. On Android 12 and later, updates
-   of apps the store installed (and of the store itself) skip that screen. An app first installed
-   some other way (a file manager, say) asks once more on its next update, then counts as the
-   store's; its page says which applies. Phone makers' installers (HyperOS, for one) may still add
-   their own screen.
+   installer, which shows the normal system confirmation. **Silent updates** (About, off by
+   default, experimental) asks Android 12+ to skip that screen for updates of apps the store
+   installed. Phones that refuse it (Xiaomi's HyperOS aborts the install) get the normal screen
+   instead, and the switch turns itself off.
 
 ### The home screen
 
@@ -50,8 +49,8 @@ network, or a file that doesn't match its checksum), the row says why and offers
 **Dismiss**.
 
 When two or more apps have updates, **Update all** appears in the Updates header. It goes
-through them one after another: it downloads an app, installs it (Android asks you to confirm only
-when it won't let the store update silently), and only then does the next one start. **Cancel all** stops the one running and drops the rest, and
+through them one after another: it downloads an app, installs it (Android asks you to confirm,
+unless silent updates are on and allowed), and only then does the next one start. **Cancel all** stops the one running and drops the rest, and
 **Cancel** on one app takes just that app out. The store's own update isn't part of Update all,
 because installing it restarts the store.
 

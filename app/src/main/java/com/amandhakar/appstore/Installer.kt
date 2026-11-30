@@ -114,12 +114,13 @@ object Installer {
 
     /**
      * Hands the APK to Android and waits for the result: true once Android has installed it, false
-     * if it was cancelled or failed. On Android 12 and later the store first asks Android to skip
-     * its confirmation screen, which Android allows only for updates of apps the store installed
-     * (and for the store updating itself); everything else still gets Android's confirmation.
+     * if it was cancelled or failed. With the experimental silent updates setting on (Android 12+),
+     * the store first asks Android to skip its confirmation screen, which Android allows only for
+     * updates of apps the store installed (and for the store updating itself); everything else
+     * still gets Android's confirmation.
      * Some phones (Xiaomi's HyperOS among them) refuse that request outright and abort the
      * install, even after the person confirms. Then the install runs again the normal way, and the
-     * store stops asking on this phone.
+     * setting is switched off.
      *
      * [packageName] is the app the APK should be. Android then refuses an APK of another app.
      */

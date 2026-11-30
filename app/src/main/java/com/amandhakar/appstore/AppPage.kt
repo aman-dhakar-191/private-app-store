@@ -211,7 +211,7 @@ private fun SilentUpdateHint(item: AppItem) {
     val pkg = item.app.packageName
     if (item.installedVersion == null || pkg == context.packageName) return
     val hint = remember(pkg, item.installedVersion) {
-        SilentUpdates.hint(Build.VERSION.SDK_INT, SilentUpdates.qualifies(context, pkg), SilentUpdates.phoneRefuses(context))
+        SilentUpdates.hint(Build.VERSION.SDK_INT, SilentUpdates.enabled(context), SilentUpdates.qualifies(context, pkg))
     } ?: return
     Text(
         hint,
