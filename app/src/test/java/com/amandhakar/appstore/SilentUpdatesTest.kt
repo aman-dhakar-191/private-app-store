@@ -40,4 +40,32 @@ class SilentUpdatesTest {
         "Another app installed this one, so Android asks once on the next update",
         SilentUpdates.hint(35, false),
     )
+
+    @Test fun hintWhenThePhoneRefuses() = assertEquals(
+        "This phone asks you to confirm every update",
+        SilentUpdates.hint(35, true, phoneRefuses = true),
+    )
+
+    @Test fun xiaomiBrandsRefuse() {
+        assertTrue(SilentUpdates.refusesOnBrand("Xiaomi", "Redmi"))
+        assertTrue(SilentUpdates.refusesOnBrand("Xiaomi", "POCO"))
+        assertTrue(SilentUpdates.refusesOnBrand(null, "redmi"))
+        assertFalse(SilentUpdates.refusesOnBrand("Google", "google"))
+        assertFalse(SilentUpdates.refusesOnBrand(null, null))
+    }
+
+    @Test fun permissionDeniedIsARefusal() =
+        assertTrue(SilentUpdates.isRefusal(true, true, true, "INSTALL_FAILED_ABORTED: Permission denied"))
+
+    @Test fun anAbortWithNoConfirmScreenIsARefusal() =
+        assertTrue(SilentUpdates.isRefusal(true, false, true, null))
+
+    @Test fun cancellingTheConfirmScreenIsNot() =
+        assertFalse(SilentUpdates.isRefusal(true, true, true, "INSTALL_FAILED_ABORTED: User rejected permissions"))
+
+    @Test fun aNormalInstallIsNeverARefusal() =
+        assertFalse(SilentUpdates.isRefusal(false, false, true, "Permission denied"))
+
+    @Test fun otherFailuresAreNot() =
+        assertFalse(SilentUpdates.isRefusal(true, false, false, "INSTALL_FAILED_INSUFFICIENT_STORAGE"))
 }

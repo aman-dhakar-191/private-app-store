@@ -35,12 +35,28 @@ object Installer {
         _results.tryEmit(message)
     }
 
+    /** A session waiting for Android's answer: whether it asked to skip the confirm screen, and whether Android showed it anyway. */
+    private class Waiting(val result: CompletableDeferred<InstallOutcome>, val silent: Boolean) {
+        @Volatile var askedUser = false
+    }
+
     // Install sessions waiting for Android's answer, so a caller can wait for it.
-    private val waiting = ConcurrentHashMap<Int, CompletableDeferred<Boolean>>()
+    private val waiting = ConcurrentHashMap<Int, Waiting>()
 
     /** Called when Android finishes (or gives up on) an install session. */
-    internal fun finished(sessionId: Int, success: Boolean) {
-        waiting.remove(sessionId)?.complete(success)
+    internal fun finished(sessionId: Int, outcome: InstallOutcome) {
+        waiting.remove(sessionId)?.result?.complete(outcome)
+    }
+
+    /** Called when Android shows its confirm screen for a session. */
+    internal fun askedUser(sessionId: Int) {
+        waiting[sessionId]?.askedUser = true
+    }
+
+    /** True when a failed session was the phone refusing the request to skip the confirm screen. */
+    internal fun silentRefused(sessionId: Int, aborted: Boolean, message: String?): Boolean {
+        val w = waiting[sessionId] ?: return false
+        return SilentUpdates.isRefusal(w.silent, w.askedUser, aborted, message)
     }
 
     /**
@@ -97,27 +113,48 @@ object Installer {
     }
 
     /**
-     * Hands the APK to Android. On Android 12 and later the store asks Android to skip its
-     * confirmation screen, which Android allows only for updates of apps the store installed (and
-     * for the store updating itself); everything else still gets Android's confirmation. Returns at
-     * once with a result that completes with true once Android has installed it, or false if it
-     * was cancelled or failed.
+     * Hands the APK to Android and waits for the result: true once Android has installed it, false
+     * if it was cancelled or failed. On Android 12 and later the store first asks Android to skip
+     * its confirmation screen, which Android allows only for updates of apps the store installed
+     * (and for the store updating itself); everything else still gets Android's confirmation.
+     * Some phones (Xiaomi's HyperOS among them) refuse that request outright and abort the
+     * install, even after the person confirms. Then the install runs again the normal way, and the
+     * store stops asking on this phone.
      *
      * [packageName] is the app the APK should be. Android then refuses an APK of another app.
      */
-    suspend fun install(context: Context, apk: File, packageName: String? = null): Deferred<Boolean> = withContext(Dispatchers.IO) {
+    suspend fun install(context: Context, apk: File, packageName: String? = null): Boolean {
+        val silent = SilentUpdates.shouldTry(context)
+        val first = commit(context, apk, packageName, silent).await()
+        if (first != InstallOutcome.SilentRefused) return first == InstallOutcome.Installed
+        SilentUpdates.markRefused(context)
+        return commit(context, apk, packageName, silent = false).await() == InstallOutcome.Installed
+    }
+
+    private suspend fun commit(
+        context: Context,
+        apk: File,
+        packageName: String?,
+        silent: Boolean,
+    ): Deferred<InstallOutcome> = withContext(Dispatchers.IO) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         if (!packageName.isNullOrBlank()) params.setAppPackageName(packageName)
         if (Build.VERSION.SDK_INT >= 31) {
-            // Needs UPDATE_PACKAGES_WITHOUT_USER_ACTION in the manifest. When Android won't allow it,
-            // it still asks, through STATUS_PENDING_USER_ACTION below.
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            // Skipping needs UPDATE_PACKAGES_WITHOUT_USER_ACTION in the manifest. When Android won't
+            // allow it, it still asks, through STATUS_PENDING_USER_ACTION below.
+            params.setRequireUserAction(
+                if (silent) {
+                    PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED
+                } else {
+                    PackageInstaller.SessionParams.USER_ACTION_REQUIRED
+                },
+            )
         }
         val sessionId = installer.createSession(params)
         // Registered before committing, so a quick answer can't be missed.
-        val result = CompletableDeferred<Boolean>()
-        waiting[sessionId] = result
+        val result = CompletableDeferred<InstallOutcome>()
+        waiting[sessionId] = Waiting(result, silent && Build.VERSION.SDK_INT >= 31)
         installer.openSession(sessionId).use { session ->
             apk.inputStream().use { input ->
                 session.openWrite("app.apk", 0, apk.length()).use { output ->
@@ -136,31 +173,44 @@ object Installer {
     }
 }
 
+/** How one install session ended. */
+enum class InstallOutcome { Installed, Cancelled, Failed, SilentRefused }
+
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
+                Installer.askedUser(sessionId)
                 context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             PackageInstaller.STATUS_SUCCESS -> {
                 Installer.report("Installed")
-                Installer.finished(intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1), true)
-            }
-            PackageInstaller.STATUS_FAILURE_ABORTED -> {
-                Installer.report("Install cancelled")
-                Installer.finished(intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1), false)
+                Installer.finished(sessionId, InstallOutcome.Installed)
             }
             else -> {
-                val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                val hint = if (status == PackageInstaller.STATUS_FAILURE_CONFLICT) {
-                    " (the installed copy is signed with a different key; uninstall it first)"
-                } else {
-                    ""
+                val aborted = status == PackageInstaller.STATUS_FAILURE_ABORTED
+                when {
+                    // The phone refused to skip the confirm screen; the store tries again the normal way.
+                    Installer.silentRefused(sessionId, aborted, message) ->
+                        Installer.finished(sessionId, InstallOutcome.SilentRefused)
+                    aborted -> {
+                        Installer.report("Install cancelled")
+                        Installer.finished(sessionId, InstallOutcome.Cancelled)
+                    }
+                    else -> {
+                        val hint = if (status == PackageInstaller.STATUS_FAILURE_CONFLICT) {
+                            " (the installed copy is signed with a different key; uninstall it first)"
+                        } else {
+                            ""
+                        }
+                        Installer.report("Install failed: ${message ?: status}$hint")
+                        Installer.finished(sessionId, InstallOutcome.Failed)
+                    }
                 }
-                Installer.report("Install failed: ${message ?: status}$hint")
-                Installer.finished(intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1), false)
             }
         }
     }

@@ -289,9 +289,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 set(DownloadState.Downloading(done, total))
             }
             set(DownloadState.Installing)
-            val installed = Installer.install(context, apk, pkg)
-            // The result comes when the person answers Android's confirmation screen, so allow for that.
-            val ok = withTimeoutOrNull(INSTALL_WAIT_MS) { installed.await() } == true
+            // The result can wait for the person to answer Android's confirmation screen, so allow for that.
+            val ok = withTimeoutOrNull(INSTALL_WAIT_MS) { Installer.install(context, apk, pkg) } == true
             set(null)
             ok
         } catch (e: CancellationException) {
