@@ -1,0 +1,116 @@
+{
+  "releases": {
+    "aman-dhakar-191/Androvia": {
+      "apkSize": 24743734,
+      "apkUrl": "https://github.com/aman-dhakar-191/Androvia/releases/download/v1.1.0/androvia-1.1.0.apk",
+      "notes": "## What's Changed\n* Phase 3: client identity, pairing, scopes, revocation and audit by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Androvia/pull/7\n* Phase 4: MCP gateway by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Androvia/pull/8\n* Phase 4: stdio MCP bridge (mcpbridge) by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Androvia/pull/9\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Androvia/compare/v1.0.1...v1.1.0",
+      "sha256": "e652c0506d93383ec5bc6b2fbaaa6e72936df751ff512c29dfc7622049b8b116",
+      "tag": "v1.1.0",
+      "version": "1.1.0"
+    },
+    "aman-dhakar-191/Apkforge": {
+      "apkSize": 9184316,
+      "apkUrl": "https://github.com/aman-dhakar-191/Apkforge/releases/download/v0.17.1/apkforge-0.17.1.apk",
+      "notes": "Fix: the Code tab no longer freezes on apps with hundreds of thousands of classes (package tree built once in the background).\n\n## What's Changed\n* Code tab: package tree built once off the main thread (fixes \"not responding\" on 228k classes) by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Apkforge/pull/22\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Apkforge/compare/v0.17.0...v0.17.1",
+      "sha256": "dabcdbbb166d9ac3236dd502f19aa1782f1ebe977b24159e0ed8ec631778c44c",
+      "tag": "v0.17.1",
+      "version": "0.17.1"
+    },
+    "aman-dhakar-191/Contacts": {
+      "apkSize": 49359941,
+      "apkUrl": "https://github.com/aman-dhakar-191/Contacts/releases/download/v0.4.16/contacts-0.4.16.apk",
+      "notes": "Recording: after an update the app restarts the Accessibility helper by itself (after a one-time grant from a computer) or posts a notification asking you to switch it off and on. While recording on a headset, the call screen says only your voice can be recorded.",
+      "sha256": "cbb2a957efb41948c76cf4aecea3af7d1c61e200c5ec5b89dd838e9ed475920a",
+      "tag": "v0.4.16",
+      "version": "0.4.16"
+    },
+    "aman-dhakar-191/Mindscroll": {
+      "apkSize": 10619726,
+      "apkUrl": "https://github.com/aman-dhakar-191/Mindscroll/releases/download/v1.19.1/mindscroll-1.19.1.apk",
+      "notes": "Experiment: a second accessibility entry, \"Mindscroll bank test (experimental)\", that cannot read the screen, to check whether bank apps open with it on. The reel counter is unchanged.\n\n## What's Changed\n* Bank test: experimental accessibility service that can't read the screen by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Mindscroll/pull/44\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Mindscroll/compare/v1.19.0...v1.19.1",
+      "sha256": "fb66c2db3a220da4f4a7433ef46d7b0e75a1ccacd5a36a9ff4be93cd7f3355fb",
+      "tag": "v1.19.1",
+      "version": "1.19.1"
+    },
+    "aman-dhakar-191/Mindscroll#banklab-v": {
+      "apkSize": 690428,
+      "apkUrl": "https://github.com/aman-dhakar-191/Mindscroll/releases/download/banklab-v0.1.1/bank-lab-0.1.1.apk",
+      "notes": "A small test app with three do-nothing accessibility services, for finding out what makes a bank app refuse to open. It is not Mindscroll.",
+      "sha256": "91e11e6b2f5197ab584e1f085f7f727be8814087194a6e7732a32726da832086",
+      "tag": "banklab-v0.1.1",
+      "version": "0.1.1"
+    },
+    "aman-dhakar-191/Mindscroll#islandlab-v": {
+      "apkSize": 695840,
+      "apkUrl": "https://github.com/aman-dhakar-191/Mindscroll/releases/download/islandlab-v0.1.3/island-lab-0.1.3.apk",
+      "notes": "A small test app for the phone's own island / Live Update chip. It is not Mindscroll.",
+      "sha256": "9aa9809c2e44f67470ffb8396d2fc9bf8188ed8fe0e73b82fd60cce3296890b4",
+      "tag": "islandlab-v0.1.3",
+      "version": "0.1.3"
+    },
+    "aman-dhakar-191/Pinpoint": {
+      "apkSize": 63073006,
+      "apkUrl": "https://github.com/aman-dhakar-191/Pinpoint/releases/download/v0.8.0/pinpoint-0.8.0.apk",
+      "notes": "Experimental group SOS: off switch (yours and a remote one for everyone), shows how many in the group got it, louder alarm-style alert with Open in Maps, texts chosen contacts when offline, Xiaomi battery tips.\n\n## What's Changed\n* Add PRODUCT.md and pictures to the README by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Pinpoint/pull/11\n* Show where SOS lives in the pictures and docs by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Pinpoint/pull/12\n* Experimental SOS: off switch, reach count, offline texting, louder alert by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Pinpoint/pull/13\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Pinpoint/compare/v0.7.2...v0.8.0",
+      "sha256": "9e8b00a6eb09373429349287454856005875260739c6782d6b8e9ea9627b641a",
+      "tag": "v0.8.0",
+      "version": "0.8.0"
+    },
+    "aman-dhakar-191/documents-android": {
+      "apkSize": 19409972,
+      "apkUrl": "https://github.com/aman-dhakar-191/documents-android/releases/download/v0.30.1/documents-0.30.1.apk",
+      "notes": "Library: the Text chip now also lists text files received on WhatsApp and WhatsApp Business (their WhatsApp Documents folder, new and old locations).\n\n## What's Changed\n* Library: Text chip also lists WhatsApp's received documents by @aman-dhakar-191 in https://github.com/aman-dhakar-191/documents-android/pull/42\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/documents-android/compare/v0.30.0...v0.30.1",
+      "sha256": "ebd1d003327ae3b7011e10a5b412f7e7ad994c17aa2932b1a2b65562924a920d",
+      "tag": "v0.30.1",
+      "version": "0.30.1"
+    },
+    "aman-dhakar-191/glimpse": {
+      "apkSize": 5844384,
+      "apkUrl": "https://github.com/aman-dhakar-191/glimpse/releases/download/v0.57.1/Glimpse-v0.57.1.apk",
+      "notes": "## What's Changed\n* Use standard vX.Y.Z release versions by @aman-dhakar-191 in https://github.com/aman-dhakar-191/glimpse/pull/112\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/glimpse/compare/v0.57.0-build272...v0.57.1",
+      "sha256": "ab425d3f568d62a95f8825dbc232b8d44a75046328ce2626577e288da350c2de",
+      "tag": "v0.57.1",
+      "version": "0.57.1"
+    },
+    "aman-dhakar-191/inkbound-jianghu": {
+      "apkSize": 51587517,
+      "apkUrl": "https://github.com/aman-dhakar-191/inkbound-jianghu/releases/download/v0.1.2/jianghu-chain-0.1.2.apk",
+      "notes": "Fixes the crash when opening the game. Voices now use the phone's default text-to-speech voice; if speech ever crashes, the next launch turns voice off and plays with subtitles.\n\n## What's Changed\n* Fix crash on start: stop asking Android for its text-to-speech voices by @aman-dhakar-191 in https://github.com/aman-dhakar-191/inkbound-jianghu/pull/3\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/inkbound-jianghu/compare/v0.1.1...v0.1.2",
+      "sha256": "b853ab36b1ff414365eea7c9ddf62439267943bc2a612d2354a1ff7ee1b0da7f",
+      "tag": "v0.1.2",
+      "version": "0.1.2"
+    },
+    "aman-dhakar-191/passkey-provider-android": {
+      "apkSize": 5813957,
+      "apkUrl": "https://github.com/aman-dhakar-191/passkey-provider-android/releases/download/v2.2.0/passkey-provider-2.2.0.apk",
+      "notes": "**Full Changelog**: https://github.com/aman-dhakar-191/passkey-provider-android/compare/v2.1.3...v2.2.0",
+      "sha256": "ea856a76d8f586a3a42afeb1284234dcf659665365599b68f1298b4c24f60797",
+      "tag": "v2.2.0",
+      "version": "2.2.0"
+    },
+    "aman-dhakar-191/passkey-provider-android#cryptolab-v": {
+      "apkSize": 25538807,
+      "apkUrl": "https://github.com/aman-dhakar-191/passkey-provider-android/releases/download/cryptolab-v0.1.0/crypto-lab-0.1.0.apk",
+      "notes": "Crypto Lab: an experiment app for sending data to another phone over an encrypted channel\n(Wi-Fi or Bluetooth, paired by QR code or a 6-digit code). It is not Passkey Vault.\nMarked as a pre-release on purpose, so Passkey Vault's updater ignores it.\n\nInstall the APK on two Android 14+ phones; see cryptolab/README.md for how to try it.\n\n\n## What's Changed\n* Crypto Lab: release workflow like the demo's by @aman-dhakar-191 in https://github.com/aman-dhakar-191/passkey-provider-android/pull/55\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/passkey-provider-android/compare/demo-v1.0.3...cryptolab-v0.1.0",
+      "sha256": "99f275b62826b56799d3863015f3ab3d92563c3485547024f6aded4e77087780",
+      "tag": "cryptolab-v0.1.0",
+      "version": "0.1.0"
+    },
+    "aman-dhakar-191/passkey-provider-android#demo-v": {
+      "apkSize": 25002831,
+      "apkUrl": "https://github.com/aman-dhakar-191/passkey-provider-android/releases/download/demo-v1.0.3/passkey-demo-1.0.3.apk",
+      "notes": "Passkey Demo: a test app for trying passkeys the way other apps use them. It is not Passkey Vault.\nMarked as a pre-release on purpose, so Passkey Vault's updater ignores it.\n\n`assetlinks.json` is the file the demo's site must publish at `/.well-known/assetlinks.json`.\n\n\n## What's Changed\n* Crypto Lab: experimental app for secure phone-to-phone transfer by @aman-dhakar-191 in https://github.com/aman-dhakar-191/passkey-provider-android/pull/54\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/passkey-provider-android/compare/v1.3.8...demo-v1.0.3",
+      "sha256": "f9bf710369761f75552605a7cde8d53cce2ee1026a0584a207fde093a6e6a052",
+      "tag": "demo-v1.0.3",
+      "version": "1.0.3"
+    }
+  },
+  "store": {
+    "apkSize": 7471707,
+    "apkUrl": "https://github.com/aman-dhakar-191/private-app-store/releases/download/v0.10.2/app-store-0.10.2.apk",
+    "notes": "Silent updates is now an experimental switch in About, off by default. Phones that refuse it get the normal confirm screen and the switch turns itself off.\n\n## What's Changed\n* Silent updates as an experimental switch by @aman-dhakar-191 in https://github.com/aman-dhakar-191/private-app-store/pull/39\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/private-app-store/compare/v0.10.1...v0.10.2",
+    "sha256": "bc8ce5f8b75c2bf80b63d73196b945d136b8806b8e1881920b0aa1fc0b6d2689",
+    "tag": "v0.10.2",
+    "version": "0.10.2"
+  }
+}
