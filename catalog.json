@@ -95,6 +95,15 @@
       "description": "Test app for the phone's own island and Live Update chip: posts sample notifications and logs what the phone allows. Not Mindscroll.",
       "minSdk": 26,
       "experimental": true
+    },
+    {
+      "name": "Bank Lab",
+      "package": "io.github.amandhakar.banklab",
+      "repo": "aman-dhakar-191/Mindscroll",
+      "tagPrefix": "banklab-v",
+      "description": "Test app for bank apps that refuse to open: three do-nothing accessibility entries and a list of what a bank app can see. Not Mindscroll.",
+      "minSdk": 26,
+      "experimental": true
     }
   ]
 }
