@@ -15,6 +15,13 @@
       "minSdk": 26
     },
     {
+      "name": "Lumora",
+      "package": "com.aman.lumora",
+      "repo": "aman-dhakar-191/Lumora",
+      "description": "A private, local-first photo gallery for browsing and organizing the moments stored on your device.",
+      "minSdk": 26
+    },
+    {
       "name": "Glimpse",
       "package": "com.glimpse.app",
       "repo": "aman-dhakar-191/glimpse",
@@ -99,8 +106,8 @@
     {
       "name": "Bank Lab",
       "package": "io.github.amandhakar.banklab",
-      "repo": "aman-dhakar-191/Mindscroll",
       "tagPrefix": "banklab-v",
+      "repo": "aman-dhakar-191/Mindscroll",
       "description": "Test app for bank apps that refuse to open: three do-nothing accessibility entries and a list of what a bank app can see. Not Mindscroll.",
       "minSdk": 26,
       "experimental": true
