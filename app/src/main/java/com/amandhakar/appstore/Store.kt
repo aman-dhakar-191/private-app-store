@@ -81,6 +81,38 @@ object Store {
         return latest?.takeIf { compareVersions(it.version, BuildConfig.VERSION_NAME) > 0 }
     }
 
+    /**
+     * The apps as the last successful check saved them, with no network at all, for answers that can't wait on
+     * GitHub. Apps the saved index doesn't list show no latest version. Null when nothing was ever saved.
+     */
+    fun savedApps(context: Context): LoadedApps? {
+        val saved = savedResponses(context)
+        val apps = try {
+            GitHub.parseCatalog(saved.getString(BuildConfig.CATALOG_URL, null) ?: return null)
+                .filter { it.packageName != BuildConfig.APPLICATION_ID }
+        } catch (e: JSONException) {
+            return null
+        }
+        val index = savedIndex(saved)
+        val items = apps.map { app ->
+            AppItem(app, index?.takeIf { it.has(app) }?.release(app), installedVersion(context, app.packageName))
+        }
+        return LoadedApps(items, null)
+    }
+
+    /** [storeUpdate] from the saved index only, with no network. Null when none is newer or nothing was saved. */
+    fun savedStoreUpdate(context: Context): Release? =
+        savedIndex(savedResponses(context))?.store?.takeIf { compareVersions(it.version, BuildConfig.VERSION_NAME) > 0 }
+
+    /** True when an index was ever saved, so [savedStoreUpdate] has something to go on. */
+    fun hasSavedIndex(context: Context): Boolean = savedIndex(savedResponses(context)) != null
+
+    private fun savedIndex(saved: SharedPreferences): ReleaseIndex? = try {
+        saved.getString(BuildConfig.INDEX_URL, null)?.let { GitHub.parseIndex(it) }
+    } catch (e: JSONException) {
+        null
+    }
+
     private data class LoadedIndex(val value: ReleaseIndex, val error: String?)
 
     /** index.json, or null when it can't be had at all (then the GitHub API is used instead). */
