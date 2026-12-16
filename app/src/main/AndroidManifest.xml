@@ -32,6 +32,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Read-only tools for AI agent apps (Agent Tools SDK). Off until switched on in About. -->
+        <service
+            android:name=".agent.StoreAgentTools"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.github.amandhakar.agenttools.TOOL_SERVICE" />
+            </intent-filter>
+            <meta-data
+                android:name="io.github.amandhakar.agenttools.DESCRIPTION"
+                android:value="See the store's apps, installed versions and waiting updates" />
+        </service>
+
         <receiver
             android:name=".InstallReceiver"
             android:exported="false" />
