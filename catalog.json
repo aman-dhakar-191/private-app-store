@@ -67,6 +67,14 @@
       "experimental": true
     },
     {
+      "name": "Agent Bridge",
+      "package": "io.github.amandhakar.agentbridge",
+      "repo": "aman-dhakar-191/AgentBridge",
+      "description": "Lets AI agents use the apps on your phone that offer tools, like Contacts. Has a test console, and can turn them into one Claude connector.",
+      "minSdk": 29,
+      "experimental": true
+    },
+    {
       "name": "Pinpoint",
       "package": "io.github.amandhakar.pinpoint",
       "repo": "aman-dhakar-191/Pinpoint",
