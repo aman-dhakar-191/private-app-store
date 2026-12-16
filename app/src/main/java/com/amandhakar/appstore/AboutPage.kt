@@ -137,6 +137,7 @@ fun AboutPage(
             }
 
             SilentUpdatesCard()
+            AgentsCard()
 
             GroupCard {
                 LinkRow("Store releases on GitHub") { open(AboutLinks.releases(BuildConfig.STORE_REPO)) }
@@ -164,6 +165,55 @@ private fun LinkRow(text: String, onClick: () -> Unit) {
         Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
         Icon(StoreIcons.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Experimental: whether AI agent apps on this phone may read the store (Agent Tools SDK). */
+@Composable
+private fun AgentsCard() {
+    val context = LocalContext.current
+    var tools by remember { mutableStateOf(com.amandhakar.appstore.agent.AgentSettings.tools(context)) }
+    var events by remember { mutableStateOf(com.amandhakar.appstore.agent.AgentSettings.events(context)) }
+    GroupCard {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("AI agents", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Experimental. Lets agent apps you allow, like Agent Bridge, see the store's apps, your installed " +
+                        "versions and waiting updates. They can't install anything.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = tools, onCheckedChange = {
+                com.amandhakar.appstore.agent.AgentSettings.setTools(context, it)
+                tools = it
+            })
+        }
+        if (tools) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Tell agent apps about new updates", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "When the background check finds an update, agent apps can hear about it. Kept on this phone.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(checked = events, onCheckedChange = {
+                    com.amandhakar.appstore.agent.AgentSettings.setEvents(context, it)
+                    events = it
+                })
+            }
+        }
     }
 }
 

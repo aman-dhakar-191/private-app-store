@@ -53,6 +53,11 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val prefs = applicationContext.getSharedPreferences("updates", Context.MODE_PRIVATE)
         val keys = updates.map { "${it.packageName}@${it.version}" }.toSet()
         val alreadyNotified = prefs.getStringSet(KEY_NOTIFIED, emptySet())!!
+        // Tells agent apps (if the user turned that on) about updates it hasn't told them about before.
+        com.amandhakar.appstore.agent.StoreAgentTools.recordUpdates(
+            applicationContext,
+            updates.filter { "${it.packageName}@${it.version}" !in alreadyNotified }.map { it.name to it.version },
+        )
 
         if (failed) {
             // Offline or rate limited: only add what we did find, never forget or clear anything,
