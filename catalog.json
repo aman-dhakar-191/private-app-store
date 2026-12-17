@@ -81,6 +81,14 @@
       "description": "A map app built on Google Maps. Search for places or tap one to pin it, save Home, Work and favourites, and get turn-by-turn navigation by car, two-wheeler or on foot. Follow a friend who shares their live location, or meet in the middle.",
       "minSdk": 26,
       "experimental": true
+    },
+    {
+      "name": "Sonique",
+      "package": "io.github.amandhakar.sonique",
+      "repo": "aman-dhakar-191/Sonique",
+      "description": "A music player for YouTube Music: search, play in the background with notification controls, a queue that fills with similar songs, and a liked-songs list. Spotify may come later.",
+      "minSdk": 26,
+      "experimental": true
     }
   ],
   "prereleaseApps": [
