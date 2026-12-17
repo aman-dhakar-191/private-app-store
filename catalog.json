@@ -97,6 +97,14 @@
       "description": "A widget that starts the Generate signing key workflow on GitHub from your phone, follows the run and saves the key backup.",
       "minSdk": 26,
       "experimental": true
+    },
+    {
+      "name": "Reelix",
+      "package": "io.github.amandhakar.reelix",
+      "repo": "aman-dhakar-191/Reelix",
+      "description": "Saves Instagram reels to your gallery: share a reel to Reelix from Instagram, or paste its link. Public reels only for now.",
+      "minSdk": 29,
+      "experimental": true
     }
   ],
   "prereleaseApps": [
