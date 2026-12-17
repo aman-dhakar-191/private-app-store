@@ -89,6 +89,14 @@
       "description": "A music player for YouTube Music: search, play in the background with notification controls, a queue that fills with similar songs, and a liked-songs list. Spotify may come later.",
       "minSdk": 26,
       "experimental": true
+    },
+    {
+      "name": "Keystore Runner",
+      "package": "io.github.amandhakar.keystorerunner",
+      "repo": "aman-dhakar-191/keystore-runner",
+      "description": "A widget that starts the Generate signing key workflow on GitHub from your phone, follows the run and saves the key backup.",
+      "minSdk": 26,
+      "experimental": true
     }
   ],
   "prereleaseApps": [
