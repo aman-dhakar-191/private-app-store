@@ -14,16 +14,19 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 
 /**
- * The store's tools for AI agents (Agent Tools SDK). Read only: agents can see which apps there are, what is
- * installed and which updates are waiting, but can't install anything. Off until the user turns on
- * "AI agents" in About, and each agent app must also be allowed once from a notification.
+ * The store's tools for AI agents (Agent Tools SDK). Agents can see which apps there are, what is installed
+ * and which updates are waiting, and can start an update with install_update: it downloads the update and
+ * opens Android's install screen, so nothing installs until the person taps Install there. Off until the
+ * user turns on "AI agents" in About, and each agent app must also be allowed once from a notification.
  */
 class StoreAgentTools : AgentToolService() {
 
@@ -33,9 +36,10 @@ class StoreAgentTools : AgentToolService() {
 
     override fun instructions(): String =
         "Read the user's private app store: the apps in it, the versions installed on this phone, waiting updates " +
-            "and release notes. Read only; installing happens in the store app."
+            "and release notes. install_update downloads an app's update and opens Android's install screen; " +
+            "the user still taps Install there, so nothing installs without them."
 
-    override fun tools(): List<AgentTool> = listOf(listApps, appDetails, storeUpdate)
+    override fun tools(): List<AgentTool> = listOf(listApps, appDetails, storeUpdate, installUpdate)
 
     // Live checks run here, so one that outlasts LIVE_WAIT_MS still finishes and saves its answer for next time.
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -100,9 +104,7 @@ class StoreAgentTools : AgentToolService() {
         if (q.isEmpty()) return@AgentTool ToolResult.error("name is empty")
         val loaded = apps()
         val items = loaded.items
-        val found = items.firstOrNull { it.app.name.lowercase() == q }
-            ?: items.filter { it.app.name.lowercase().contains(q) || it.app.packageName.lowercase().contains(q) }
-                .let { if (it.size == 1) it.first() else null }
+        val found = AppMatch.find(items, q, { it.app.name }, { it.app.packageName })
             ?: return@AgentTool ToolResult.error(
                 "No single app matches \"$q\". Apps: " + items.joinToString { it.app.name },
             )
@@ -137,6 +139,68 @@ class StoreAgentTools : AgentToolService() {
         ToolResult.json(out)
     }
 
+    private val installUpdate = AgentTool(
+        name = "install_update",
+        title = "Update an app",
+        description = "Downloads the waiting update of one app in the store, the same way the store's Update button " +
+            "does, and opens Android's install screen. The user must tap Install there, so nothing installs " +
+            "without them; if Android can't open the screen from the background, a \"Tap to install\" " +
+            "notification opens it. Waits up to 40 seconds: a bigger download answers \"downloading\", so call " +
+            "again with the same app to check. Statuses: no_update, downloading, installer_opened, installed, " +
+            "cancelled, timed_out, failed. Can't update the store app itself (open the store for that).",
+        inputSchema = schema {
+            string("app", "The app's name (or part of it) or its package name", required = true)
+        },
+        readOnly = false,
+    ) { args ->
+        val q = args.optString("app").trim().lowercase()
+        if (q.isEmpty()) return@AgentTool ToolResult.error("app is empty")
+        val ctx = applicationContext
+        val loaded = apps()
+        val items = loaded.items
+        val found = AppMatch.find(items, q, { it.app.name }, { it.app.packageName })
+            ?: return@AgentTool ToolResult.error(
+                "No single app matches \"$q\". Apps: " + items.joinToString { it.app.name } +
+                    ". To update the store itself, the user opens the store app.",
+            )
+        val pkg = found.app.packageName
+        val notifications = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+
+        // One already going for this app: say where it's up to rather than starting another.
+        AgentInstalls.current(pkg)?.takeIf { it.state.active }?.let {
+            return@AgentTool ToolResult.json(AgentInstallText.json(it, notifications).put("alreadyStarted", true))
+        }
+        val release = found.release
+        if (found.installedVersion == null) {
+            return@AgentTool ToolResult.error("${found.app.name} isn't installed on this phone. Installing new apps happens in the store app.")
+        }
+        if (release == null || !found.updateAvailable) {
+            val out = JSONObject().put("status", "no_update").put("name", found.app.name).put("package", pkg)
+                .put("installed", found.installedVersion).put("latest", release?.version ?: JSONObject.NULL)
+                .put("message", "${found.app.name} is up to date.")
+            // Report how the last update an agent started ended, if it's for this version.
+            AgentInstalls.current(pkg)?.takeIf { it.version == found.installedVersion }?.let {
+                out.put("lastAgentUpdate", AgentInstallText.json(it, notifications).getString("status"))
+            }
+            loaded.notice?.let { out.put("note", it) }
+            return@AgentTool ToolResult.json(out)
+        }
+        if (!found.compatible) {
+            return@AgentTool ToolResult.error(
+                "${found.app.name} ${release.version} needs Android ${com.amandhakar.appstore.Store.androidVersionName(found.app.minSdk)} or newer, which this phone doesn't have.",
+            )
+        }
+        AgentInstalls.start(ctx, found.app.name, pkg, release)
+        // Wait a little, so a small update can answer with the install screen already open.
+        withTimeoutOrNull(START_WAIT_MS) {
+            while (AgentInstalls.current(pkg)?.state is AgentInstallState.Downloading) delay(500)
+        }
+        val now = AgentInstalls.current(pkg) ?: return@AgentTool ToolResult.error("The update didn't start. Try again.")
+        val out = AgentInstallText.json(now, notifications)
+        loaded.notice?.let { out.put("note", it) }
+        if (now.state is AgentInstallState.Failed) ToolResult.error(out.getString("message")) else ToolResult.json(out)
+    }
+
     private fun summary(it: AppItem): JSONObject = JSONObject()
         .put("name", it.app.name)
         .put("package", it.app.packageName)
@@ -149,6 +213,9 @@ class StoreAgentTools : AgentToolService() {
     companion object {
         /** How long a tool waits on GitHub before answering from the saved list. */
         const val LIVE_WAIT_MS = 5_000L
+
+        /** How long install_update waits for its download before answering "downloading". */
+        const val START_WAIT_MS = 40_000L
 
         /** Records that updates were found, for agent apps, when the user has turned that on. */
         fun recordUpdates(ctx: Context, updates: List<Pair<String, String>>) {
@@ -163,6 +230,14 @@ class StoreAgentTools : AgentToolService() {
             AgentEvents.record(ctx, "updates_available", title, JSONObject().put("updates", list))
         }
     }
+}
+
+/** Finds one app by exact name, else the only app whose name or package contains [q] (lowercase). */
+object AppMatch {
+    fun <T> find(items: List<T>, q: String, name: (T) -> String, pkg: (T) -> String): T? =
+        items.firstOrNull { name(it).lowercase() == q || pkg(it).lowercase() == q }
+            ?: items.filter { name(it).lowercase().contains(q) || pkg(it).lowercase().contains(q) }
+                .let { if (it.size == 1) it.first() else null }
 }
 
 /** The store's switches for AI agents. Both off by default. */

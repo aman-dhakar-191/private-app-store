@@ -32,7 +32,8 @@
             </intent-filter>
         </activity>
 
-        <!-- Read-only tools for AI agent apps (Agent Tools SDK). Off until switched on in About. -->
+        <!-- Tools for AI agent apps (Agent Tools SDK): read the store, and start an update that Android
+             still asks the person to confirm. Off until switched on in About. -->
         <service
             android:name=".agent.StoreAgentTools"
             android:exported="true">
@@ -41,7 +42,7 @@
             </intent-filter>
             <meta-data
                 android:name="io.github.amandhakar.agenttools.DESCRIPTION"
-                android:value="See the store's apps, installed versions and waiting updates" />
+                android:value="See the store's apps, installed versions and waiting updates, and start an update" />
         </service>
 
         <receiver

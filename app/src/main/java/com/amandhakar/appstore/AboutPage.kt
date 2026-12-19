@@ -168,7 +168,7 @@ private fun LinkRow(text: String, onClick: () -> Unit) {
     }
 }
 
-/** Experimental: whether AI agent apps on this phone may read the store (Agent Tools SDK). */
+/** Experimental: whether AI agent apps on this phone may read the store and start updates (Agent Tools SDK). */
 @Composable
 private fun AgentsCard() {
     val context = LocalContext.current
@@ -183,7 +183,7 @@ private fun AgentsCard() {
                 Text("AI agents", style = MaterialTheme.typography.bodyLarge)
                 Text(
                     "Experimental. Lets agent apps you allow, like Agent Bridge, see the store's apps, your installed " +
-                        "versions and waiting updates. They can't install anything.",
+                        "versions and waiting updates, and start an update. Android still asks you before anything installs.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
