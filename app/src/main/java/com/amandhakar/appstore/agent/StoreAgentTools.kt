@@ -171,7 +171,8 @@ class StoreAgentTools : AgentToolService() {
         name = "install_update",
         title = "Update an app",
         description = "Downloads the waiting update of one app in the store, the same way the store's Update button " +
-            "does, and opens Android's install screen. The user must tap Install there, so nothing installs " +
+            "does, with its progress (percentage and size) in one notification on the phone, and opens Android's " +
+            "install screen. The user must tap Install there, so nothing installs " +
             "without them; if Android can't open the screen from the background, a \"Tap to install\" " +
             "notification opens it. Waits up to 40 seconds: a bigger download answers \"downloading\", so call " +
             "again with the same app to check. Statuses: no_update, downloading, installer_opened, installed, " +
