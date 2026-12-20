@@ -152,6 +152,15 @@
       "description": "Read-only Bluetooth inspector for Titan watches: lists the watch's services and identifies the chip. Sends nothing to the watch.",
       "minSdk": 26,
       "experimental": true
+    },
+    {
+      "name": "Chronix",
+      "package": "dev.noctan.chronix",
+      "repo": "aman-dhakar-191/Chronix",
+      "tagPrefix": "companion-v",
+      "description": "Companion app for the Titan Crest watch: connects over Bluetooth and keeps a background link. Time sync, notifications and custom faces are coming.",
+      "minSdk": 26,
+      "experimental": true
     }
   ]
 }
