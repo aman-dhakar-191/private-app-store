@@ -35,7 +35,8 @@ object Store {
 
     /**
      * The catalog apps with their latest releases. Releases come from index.json (one request for
-     * all apps); only apps the index doesn't list yet are asked of the GitHub API. A failed request
+     * all apps); only apps the index doesn't list yet are asked of the GitHub API. A newer release found by
+     * asking GitHub about one app directly ([DirectChecks]) wins over the index, which can lag. A failed request
      * falls back to the copy saved last time; this throws only when nothing was ever saved.
      */
     suspend fun loadApps(context: Context): LoadedApps = coroutineScope {
@@ -61,7 +62,7 @@ object Store {
                 }
                 AppItem(app, release, installedVersion(context, app.packageName))
             }
-        }.awaitAll()
+        }.awaitAll().let { DirectChecks.apply(context, it) }
         val notice = when {
             catalog.error != null -> "Showing the list saved earlier. ${catalog.error}"
             unchecked.isNotEmpty() ->
@@ -97,7 +98,7 @@ object Store {
         val items = apps.map { app ->
             AppItem(app, index?.takeIf { it.has(app) }?.release(app), installedVersion(context, app.packageName))
         }
-        return LoadedApps(items, null)
+        return LoadedApps(DirectChecks.apply(context, items), null)
     }
 
     /** [storeUpdate] from the saved index only, with no network. Null when none is newer or nothing was saved. */

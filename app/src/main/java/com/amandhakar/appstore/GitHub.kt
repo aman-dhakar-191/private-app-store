@@ -102,10 +102,10 @@ object GitHub {
     private fun JSONObject.toIndexedRelease() = Release(
         tag = getString("tag"),
         version = getString("version"),
-        notes = optString("notes"),
+        notes = text("notes"),
         apkUrl = getString("apkUrl"),
         apkSize = optLong("apkSize"),
-        sha256 = Checksums.normalise(optString("sha256")),
+        sha256 = Checksums.normalise(text("sha256")),
     )
 
     private fun JSONObject.catalogList(key: String, prerelease: Boolean): List<CatalogApp> =
@@ -114,14 +114,14 @@ object GitHub {
                 name = app.getString("name"),
                 packageName = app.getString("package"),
                 repo = app.getString("repo"),
-                description = app.optString("description"),
+                description = app.text("description"),
                 minSdk = app.optInt("minSdk", 0),
                 prerelease = prerelease,
-                tagPrefix = app.optString("tagPrefix").ifEmpty { "v" },
-                icon = app.optString("icon"),
+                tagPrefix = app.text("tagPrefix").ifEmpty { "v" },
+                icon = app.text("icon"),
                 experimental = app.optBoolean("experimental", false),
                 screenshots = (app.optJSONArray("screenshots") ?: JSONArray()).let { list ->
-                    (0 until list.length()).map { list.optString(it) }.filter { it.isNotBlank() }
+                    (0 until list.length()).map { jsonText(list.opt(it)) }.filter { it.isNotBlank() }
                 },
             )
         }
@@ -133,8 +133,8 @@ object GitHub {
                 tag = it.getString("tag_name"),
                 draft = it.optBoolean("draft"),
                 prerelease = it.optBoolean("prerelease"),
-                publishedAt = it.optString("published_at"),
-                body = it.optString("body"),
+                publishedAt = it.text("published_at"),
+                body = it.text("body"),
             )
         }
     }
@@ -172,10 +172,10 @@ object GitHub {
         return Release(
             tag = tag,
             version = tag.removePrefix(prefix).removePrefix("v"),
-            notes = optString("body"),
+            notes = text("body"),
             apkUrl = apk.getString("browser_download_url"),
             apkSize = apk.optLong("size"),
-            sha256 = Checksums.normalise(apk.optString("digest")),
+            sha256 = Checksums.normalise(apk.text("digest")),
         )
     }
 

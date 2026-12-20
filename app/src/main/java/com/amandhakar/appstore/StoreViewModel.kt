@@ -50,10 +50,11 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<StoreState> = _state
 
     /**
-     * Releases found by an app page's direct check. The release index can lag a few minutes
-     * behind GitHub, so a refresh keeps these when they are newer than what the index says.
+     * When each app page's direct check last ran (SystemClock.elapsedRealtime), by package name. The answers
+     * themselves are saved in [DirectChecks], so a refresh, the background check and the agent tools all keep
+     * them when they are newer than what the release index says.
      */
-    private val checked = mutableMapOf<String, Pair<Long, Release?>>()
+    private val checked = mutableMapOf<String, Long>()
 
     init {
         refresh()
@@ -75,16 +76,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 val loaded = Store.loadApps(context)
                 // A refresh must not wipe the progress of a download that is still going.
                 val downloads = _state.value.items.associate { it.app.packageName to it.download }
-                val items = loaded.items.map { fresh ->
-                    val item = fresh.copy(download = downloads[fresh.app.packageName])
-                    val direct = checked[item.app.packageName]?.second
-                    val listed = item.release
-                    if (direct != null && (listed == null || compareVersions(direct.version, listed.version) > 0)) {
-                        item.copy(release = direct)
-                    } else {
-                        item
-                    }
-                }
+                // Newer releases found by an app page's direct check are already in loaded.items (DirectChecks).
+                val items = loaded.items.map { it.copy(download = downloads[it.app.packageName]) }
                 _state.update {
                     it.copy(loading = false, items = items, error = loaded.notice, checkedAtMillis = System.currentTimeMillis())
                 }
@@ -125,14 +118,15 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val pkg = item.app.packageName
         _state.update { it.copy(openApp = pkg) }
         refreshInstalled()
-        val last = checked[pkg]?.first
+        val last = checked[pkg]
         if (last != null && SystemClock.elapsedRealtime() - last < RECHECK_MS) return
         if (_state.value.appChecks[pkg]?.checking == true) return
         setCheck(pkg, AppCheck(checking = true, message = "Checking GitHub for the latest version…"))
         viewModelScope.launch {
             val check = try {
                 val release = GitHub.releaseFor(item.app)
-                checked[pkg] = SystemClock.elapsedRealtime() to release
+                checked[pkg] = SystemClock.elapsedRealtime()
+                DirectChecks.save(getApplication(), item.app, release)
                 _state.update { s ->
                     s.copy(items = s.items.map { if (it.app.packageName == pkg) it.copy(release = release) else it })
                 }
