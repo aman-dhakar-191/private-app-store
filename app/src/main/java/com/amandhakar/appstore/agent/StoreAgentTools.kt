@@ -4,6 +4,10 @@ import android.content.Context
 import com.amandhakar.appstore.AppItem
 import com.amandhakar.appstore.LoadedApps
 import com.amandhakar.appstore.BuildConfig
+import com.amandhakar.appstore.DirectChecks
+import com.amandhakar.appstore.GitHub
+import com.amandhakar.appstore.ReleaseMerge
+import com.amandhakar.appstore.text
 import com.amandhakar.appstore.Store
 import io.github.amandhakar.agenttools.AgentEvents
 import io.github.amandhakar.agenttools.AgentTool
@@ -72,6 +76,28 @@ class StoreAgentTools : AgentToolService() {
         throw IOException("${why(fresh)}, and the store has no saved list yet. Try again in a minute.")
     }
 
+    /**
+     * [item] with its latest release asked of GitHub directly, the same check the app's page in the store runs,
+     * so an agent sees the same version as the screen even while the release index lags. The answer is saved for
+     * the list, the screen and later calls. When GitHub doesn't answer in time, [item] as the list has it, with
+     * a note saying so.
+     */
+    private suspend fun checkDirectly(item: AppItem): Pair<AppItem, String?> {
+        val ctx = applicationContext
+        val direct = live {
+            GitHub.releaseFor(item.app).also { DirectChecks.save(ctx, item.app, it) }
+        }
+        val release = direct?.getOrNull()
+        return if (direct != null && direct.isSuccess) {
+            item.copy(release = ReleaseMerge.newer(item.release, release)) to null
+        } else {
+            item to "Couldn't check ${item.app.name} on GitHub directly (${why(direct)}), so its latest version is from the store's list."
+        }
+    }
+
+    /** The notes that aren't null, joined, or null when there are none. */
+    private fun note(vararg notes: String?): String? = notes.filterNotNull().takeIf { it.isNotEmpty() }?.joinToString(" ")
+
     private val listApps = AgentTool(
         name = "list_apps",
         title = "List apps and updates",
@@ -95,21 +121,23 @@ class StoreAgentTools : AgentToolService() {
         name = "app_details",
         title = "App details and release notes",
         description = "Details of one app in the store, found by name: description, installed and latest version, " +
-            "download size and the latest release notes.",
+            "download size and the latest release notes. Asks GitHub about the app directly, like the app's page in " +
+            "the store, so the latest version matches what the store shows.",
         inputSchema = schema {
             string("name", "The app's name, or part of it", required = true)
         },
     ) { args ->
-        val q = args.optString("name").trim().lowercase()
+        val q = args.text("name").trim().lowercase()
         if (q.isEmpty()) return@AgentTool ToolResult.error("name is empty")
         val loaded = apps()
         val items = loaded.items
-        val found = AppMatch.find(items, q, { it.app.name }, { it.app.packageName })
+        val match = AppMatch.find(items, q, { it.app.name }, { it.app.packageName })
             ?: return@AgentTool ToolResult.error(
                 "No single app matches \"$q\". Apps: " + items.joinToString { it.app.name },
             )
+        val (found, checkNote) = checkDirectly(match)
         val out = summary(found).put("description", found.app.description)
-        loaded.notice?.let { out.put("note", it) }
+        note(loaded.notice, checkNote)?.let { out.put("note", it) }
         found.release?.let { r ->
             out.put("releaseTag", r.tag)
             out.put("downloadMB", Math.round(r.apkSize / 1048576.0 * 10) / 10.0)
@@ -153,16 +181,18 @@ class StoreAgentTools : AgentToolService() {
         },
         readOnly = false,
     ) { args ->
-        val q = args.optString("app").trim().lowercase()
+        val q = args.text("app").trim().lowercase()
         if (q.isEmpty()) return@AgentTool ToolResult.error("app is empty")
         val ctx = applicationContext
         val loaded = apps()
         val items = loaded.items
-        val found = AppMatch.find(items, q, { it.app.name }, { it.app.packageName })
+        val match = AppMatch.find(items, q, { it.app.name }, { it.app.packageName })
             ?: return@AgentTool ToolResult.error(
                 "No single app matches \"$q\". Apps: " + items.joinToString { it.app.name } +
                     ". To update the store itself, the user opens the store app.",
             )
+        val (found, checkNote) = checkDirectly(match)
+        val notice = note(loaded.notice, checkNote)
         val pkg = found.app.packageName
         val notifications = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
 
@@ -182,7 +212,7 @@ class StoreAgentTools : AgentToolService() {
             AgentInstalls.current(pkg)?.takeIf { it.version == found.installedVersion }?.let {
                 out.put("lastAgentUpdate", AgentInstallText.json(it, notifications).getString("status"))
             }
-            loaded.notice?.let { out.put("note", it) }
+            notice?.let { out.put("note", it) }
             return@AgentTool ToolResult.json(out)
         }
         if (!found.compatible) {
@@ -197,7 +227,7 @@ class StoreAgentTools : AgentToolService() {
         }
         val now = AgentInstalls.current(pkg) ?: return@AgentTool ToolResult.error("The update didn't start. Try again.")
         val out = AgentInstallText.json(now, notifications)
-        loaded.notice?.let { out.put("note", it) }
+        notice?.let { out.put("note", it) }
         if (now.state is AgentInstallState.Failed) ToolResult.error(out.getString("message")) else ToolResult.json(out)
     }
 

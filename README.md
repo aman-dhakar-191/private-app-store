@@ -21,6 +21,9 @@ every app is a GitHub repo, every version is a release with an `.apk` attached.
    Open, and a link to its releases on GitHub. The page asks GitHub about that one app
    directly (one API call, at most every 5 minutes per app), so it can show a release the
    index hasn't picked up yet. If that call fails it says so and shows the index's version.
+   A newer release found this way is saved for a day and used everywhere the list is read
+   (the list, the background update check and the AI agent tools), so they all agree. The
+   agent tools `app_details` and `install_update` run the same direct check for the app asked about.
 7. Install downloads the APK, checks it against the SHA-256 GitHub published for that file (a
    corrupted or swapped download is refused and deleted), and hands it to Android's package
    installer, which shows the normal system confirmation. **Silent updates** (About, off by
