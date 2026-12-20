@@ -1,8 +1,10 @@
 package com.amandhakar.appstore.agent
 
 import android.content.Context
+import com.amandhakar.appstore.AgentInstallNotice
 import com.amandhakar.appstore.InstallOutcome
 import com.amandhakar.appstore.Installer
+import com.amandhakar.appstore.ProgressThrottle
 import com.amandhakar.appstore.Release
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -60,10 +62,19 @@ object AgentInstalls {
         }
         scope.launch {
             var apk: File? = null
+            // One notification for this update, changed in place as the download goes; see AgentInstallNotice.
+            val throttle = ProgressThrottle()
+            var size = release.apkSize
             try {
+                AgentInstallNotice.downloading(ctx, pkg, name, release.version, 0, size)
                 apk = Installer.download(ctx, release.apkUrl, release.sha256, fileName = "agent-update-$pkg.apk") { done, total ->
-                    set(AgentInstallState.Downloading(done, if (total > 0) total else release.apkSize))
+                    if (total > 0) size = total
+                    set(AgentInstallState.Downloading(done, size))
+                    if (throttle.shouldPost(System.currentTimeMillis(), done, size)) {
+                        AgentInstallNotice.downloading(ctx, pkg, name, release.version, done, size)
+                    }
                 }
+                AgentInstallNotice.downloaded(ctx, pkg, name, release.version, apk.length())
                 set(AgentInstallState.WaitingForYou)
                 val outcome = withTimeoutOrNull(INSTALL_WAIT_MS) {
                     Installer.installOutcome(ctx, apk, pkg, allowSilent = false, noticeLabel = name)
@@ -78,9 +89,18 @@ object AgentInstalls {
                 )
             } catch (e: CancellationException) {
                 set(AgentInstallState.Failed("Stopped"))
+                if (apk == null) AgentInstallNotice.cancel(ctx, pkg, 0)
                 throw e
             } catch (e: Exception) {
-                set(AgentInstallState.Failed(e.message ?: "Download failed"))
+                val reason = e.message ?: "Download failed"
+                set(AgentInstallState.Failed(reason))
+                // A download that failed says so in place of its progress. Once Android has the update, its
+                // own screen (and the "Tap to install" notification) report what happens next.
+                if (apk == null) {
+                    AgentInstallNotice.failed(ctx, pkg, name, release.version, reason)
+                } else {
+                    AgentInstallNotice.cancel(ctx, pkg, 0)
+                }
             } finally {
                 apk?.delete()
             }

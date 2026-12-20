@@ -41,6 +41,8 @@ object Installer {
         val silent: Boolean,
         /** Set for installs an agent started: the app's name, for the "tap to install" notification. */
         val noticeLabel: String?,
+        /** The package being installed, so an agent's notification for it is replaced rather than added to. */
+        val packageName: String?,
     ) {
         @Volatile var askedUser = false
     }
@@ -64,6 +66,9 @@ object Installer {
      * notification.
      */
     internal fun noticeLabel(sessionId: Int): String? = waiting[sessionId]?.noticeLabel
+
+    /** The package of an install session still waiting, else null. */
+    internal fun noticePackage(sessionId: Int): String? = waiting[sessionId]?.packageName
 
     /** True when a failed session was the phone refusing the request to skip the confirm screen. */
     internal fun silentRefused(sessionId: Int, aborted: Boolean, message: String?): Boolean {
@@ -184,7 +189,7 @@ object Installer {
         val sessionId = installer.createSession(params)
         // Registered before committing, so a quick answer can't be missed.
         val result = CompletableDeferred<InstallOutcome>()
-        waiting[sessionId] = Waiting(result, silent && Build.VERSION.SDK_INT >= 31, noticeLabel)
+        waiting[sessionId] = Waiting(result, silent && Build.VERSION.SDK_INT >= 31, noticeLabel, packageName)
         installer.openSession(sessionId).use { session ->
             apk.inputStream().use { input ->
                 session.openWrite("app.apk", 0, apk.length()).use { output ->
@@ -219,7 +224,7 @@ class InstallReceiver : BroadcastReceiver() {
                 val label = Installer.noticeLabel(sessionId)
                 // An install an agent started: the store is likely in the background, where Android may
                 // not let it open the confirm screen, so it is also offered as a notification to tap.
-                if (label != null) AgentInstallNotice.show(context, sessionId, label, confirm)
+                if (label != null) AgentInstallNotice.show(context, Installer.noticePackage(sessionId), sessionId, label, confirm)
                 try {
                     context.startActivity(confirm)
                 } catch (e: RuntimeException) {
@@ -227,12 +232,12 @@ class InstallReceiver : BroadcastReceiver() {
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> {
-                AgentInstallNotice.cancel(context, sessionId)
+                AgentInstallNotice.cancel(context, Installer.noticePackage(sessionId), sessionId)
                 Installer.report("Installed")
                 Installer.finished(sessionId, InstallOutcome.Installed)
             }
             else -> {
-                AgentInstallNotice.cancel(context, sessionId)
+                AgentInstallNotice.cancel(context, Installer.noticePackage(sessionId), sessionId)
                 val aborted = status == PackageInstaller.STATUS_FAILURE_ABORTED
                 when {
                     // The phone refused to skip the confirm screen; the store tries again the normal way.
