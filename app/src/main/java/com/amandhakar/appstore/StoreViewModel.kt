@@ -242,6 +242,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val todo = UpdateAll.pending(_state.value.items.filter { it.app.experimental == experimental })
         if (todo.isEmpty()) return
         todo.forEach { setItemDownload(it.app.packageName, DownloadState.Queued) }
+        // Held for the whole run: the service couldn't be restarted from the background between apps.
+        val keep = DownloadKeeper.hold(getApplication(), null)
         launchJob(UPDATE_ALL_KEY) {
             try {
                 for ((index, item) in todo.withIndex()) {
@@ -265,6 +267,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     if (currentDownload(pkg) is DownloadState.Queued) setItemDownload(pkg, null)
                 }
                 updatingNow = null
+                keep.close()
                 _state.update { it.copy(updateAll = null) }
             }
         }
@@ -303,16 +306,22 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val context = getApplication<Application>()
         set(DownloadState.Downloading(0, 0))
         var apk: File? = null
+        // Keeps the download going if the store leaves the screen.
+        val keep = DownloadKeeper.hold(context, label)
         return try {
             // One file per app, so two downloads never overwrite each other.
             val file = Installer.download(context, release.apkUrl, release.sha256, fileName = "update-$pkg.apk") { done, total ->
                 set(DownloadState.Downloading(done, total))
+                keep.progress(done, total)
             }
             apk = file
             set(DownloadState.Installing)
             // The result can wait for the person to answer Android's confirmation screen, so allow for that.
             val result = withTimeoutOrNull(INSTALL_WAIT_MS) {
-                Installer.installResult(context, file, pkg, label) { set(DownloadState.Confirm) }
+                Installer.installResult(context, file, pkg, label) {
+                    set(DownloadState.Confirm)
+                    keep.close() // the rest is up to the person
+                }
             }
             when {
                 result == null -> {
@@ -328,9 +337,13 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             set(null)
             throw e
         } catch (e: Exception) {
-            set(DownloadState.Failed(e.message ?: "Download failed"))
+            val dropped = apk == null && e is IOException &&
+                e !is GitHubException && e !is ChecksumException && e !is StorageException
+            val message = if (dropped) "The connection kept dropping. Check your network, then retry." else e.message
+            set(DownloadState.Failed(message ?: "Download failed"))
             false
         } finally {
+            keep.close()
             apk?.delete() // Android has its own copy by now
         }
     }

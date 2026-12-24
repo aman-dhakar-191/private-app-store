@@ -2,6 +2,7 @@ package com.amandhakar.appstore.agent
 
 import android.content.Context
 import com.amandhakar.appstore.AgentInstallNotice
+import com.amandhakar.appstore.DownloadKeeper
 import com.amandhakar.appstore.InstallOutcome
 import com.amandhakar.appstore.Installer
 import com.amandhakar.appstore.ProgressThrottle
@@ -65,6 +66,8 @@ object AgentInstalls {
             // One notification for this update, changed in place as the download goes; see AgentInstallNotice.
             val throttle = ProgressThrottle()
             var size = release.apkSize
+            // No name: the agent's own notification below shows the progress.
+            val keep = DownloadKeeper.hold(ctx, null)
             try {
                 AgentInstallNotice.downloading(ctx, pkg, name, release.version, 0, size)
                 apk = Installer.download(ctx, release.apkUrl, release.sha256, fileName = "agent-update-$pkg.apk") { done, total ->
@@ -74,6 +77,7 @@ object AgentInstalls {
                         AgentInstallNotice.downloading(ctx, pkg, name, release.version, done, size)
                     }
                 }
+                keep.close()
                 AgentInstallNotice.downloaded(ctx, pkg, name, release.version, apk.length())
                 set(AgentInstallState.WaitingForYou)
                 val result = withTimeoutOrNull(INSTALL_WAIT_MS) {
@@ -103,6 +107,7 @@ object AgentInstalls {
                     AgentInstallNotice.cancel(ctx, pkg, 0)
                 }
             } finally {
+                keep.close()
                 apk?.delete()
             }
         }
