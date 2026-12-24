@@ -36,6 +36,10 @@ object HomeTabs {
     /** The tabs only show when there is something experimental; otherwise the home screen looks as it always did. */
     fun showTabs(all: List<AppItem>): Boolean = all.any { it.app.experimental }
 
+    /** How many updates [tab] holds, as its Updates group counts them: the store's own belongs to Apps. */
+    fun updateCount(all: List<AppItem>, tab: HomeTab, storeUpdate: Release?, compatible: (AppItem) -> Boolean = { it.compatible }): Int =
+        HomeGrouping.group(items(all, tab), if (tab == HomeTab.Apps) storeUpdate else null, compatible).updates.size
+
     /**
      * True when tapping Install should first ask "are you sure": an experimental app that isn't on the
      * phone yet. Updates, and a retry after a failed install (already confirmed), go straight through.

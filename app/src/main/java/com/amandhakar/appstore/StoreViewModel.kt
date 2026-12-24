@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONException
+import java.io.File
 import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
@@ -194,12 +195,13 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val pkg = item.app.packageName
         val current = item.download
         if (current != null && current !is DownloadState.Failed) return
-        launchJob(pkg) { runDownload(release, pkg) { setItemDownload(pkg, it) } }
+        launchJob(pkg) { runDownload(release, pkg, item.app.name) { setItemDownload(pkg, it) } }
     }
 
     /** Stops an app's download. If it was only waiting its turn in Update all, it is taken out of the queue. */
     fun cancelDownload(item: AppItem) {
         val pkg = item.app.packageName
+        abandonIfAsking(pkg, currentDownload(pkg))
         jobs[pkg]?.cancel()
         if (currentDownload(pkg) is DownloadState.Queued) setItemDownload(pkg, null)
     }
@@ -214,10 +216,13 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val release = _state.value.storeUpdate ?: return
         val current = _state.value.storeDownload
         if (current != null && current !is DownloadState.Failed) return
-        launchJob(STORE_KEY) { runDownload(release, BuildConfig.APPLICATION_ID) { st -> _state.update { it.copy(storeDownload = st) } } }
+        launchJob(STORE_KEY) {
+            runDownload(release, BuildConfig.APPLICATION_ID, "App Store") { st -> _state.update { it.copy(storeDownload = st) } }
+        }
     }
 
     fun cancelStoreDownload() {
+        abandonIfAsking(BuildConfig.APPLICATION_ID, _state.value.storeDownload)
         jobs[STORE_KEY]?.cancel()
     }
 
@@ -249,7 +254,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                         setItemDownload(pkg, null)
                         continue
                     }
-                    launchJob(pkg) { runDownload(release, pkg) { setItemDownload(pkg, it) } }.join()
+                    updatingNow = pkg
+                    launchJob(pkg) { runDownload(release, pkg, item.app.name) { setItemDownload(pkg, it) } }.join()
                 }
             } finally {
                 // Cancelled part-way: the one running stops and the ones still waiting are dropped.
@@ -258,13 +264,23 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     jobs[pkg]?.cancel()
                     if (currentDownload(pkg) is DownloadState.Queued) setItemDownload(pkg, null)
                 }
+                updatingNow = null
                 _state.update { it.copy(updateAll = null) }
             }
         }
     }
 
     fun cancelUpdateAll() {
+        updatingNow?.let { abandonIfAsking(it, currentDownload(it)) }
         jobs[UPDATE_ALL_KEY]?.cancel()
+    }
+
+    /** The app "Update all" is on. */
+    private var updatingNow: String? = null
+
+    /** Cancelling while Android waits for an answer also drops that install. */
+    private fun abandonIfAsking(pkg: String, download: DownloadState?) {
+        if (download == DownloadState.Confirm) Installer.abandon(getApplication(), pkg, byAgent = false)
     }
 
     // Running downloads, by package name (or the keys below), so they can be cancelled.
@@ -281,26 +297,41 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     /**
      * Downloads, checks and installs one release, reporting each step through [set]. Returns true
      * when Android installed it. A failure becomes a [DownloadState.Failed] to show (with Retry);
-     * cancelling clears the state.
+     * cancelling, here or on Android's screen, clears the state.
      */
-    private suspend fun runDownload(release: Release, pkg: String, set: (DownloadState?) -> Unit): Boolean {
+    private suspend fun runDownload(release: Release, pkg: String, label: String, set: (DownloadState?) -> Unit): Boolean {
         val context = getApplication<Application>()
         set(DownloadState.Downloading(0, 0))
+        var apk: File? = null
         return try {
-            val apk = Installer.download(context, release.apkUrl, release.sha256) { done, total ->
+            // One file per app, so two downloads never overwrite each other.
+            val file = Installer.download(context, release.apkUrl, release.sha256, fileName = "update-$pkg.apk") { done, total ->
                 set(DownloadState.Downloading(done, total))
             }
+            apk = file
             set(DownloadState.Installing)
             // The result can wait for the person to answer Android's confirmation screen, so allow for that.
-            val ok = withTimeoutOrNull(INSTALL_WAIT_MS) { Installer.install(context, apk, pkg) } == true
-            set(null)
-            ok
+            val result = withTimeoutOrNull(INSTALL_WAIT_MS) {
+                Installer.installResult(context, file, pkg, label) { set(DownloadState.Confirm) }
+            }
+            when {
+                result == null -> {
+                    Installer.abandon(context, pkg, byAgent = false)
+                    set(DownloadState.Failed("Android's install screen wasn't answered, so nothing was installed."))
+                }
+                result.outcome == InstallOutcome.Failed ->
+                    set(DownloadState.Failed(result.reason ?: "Android didn't install it."))
+                else -> set(null)
+            }
+            result?.outcome == InstallOutcome.Installed
         } catch (e: CancellationException) {
             set(null)
             throw e
         } catch (e: Exception) {
             set(DownloadState.Failed(e.message ?: "Download failed"))
             false
+        } finally {
+            apk?.delete() // Android has its own copy by now
         }
     }
 

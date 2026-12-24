@@ -76,15 +76,16 @@ object AgentInstalls {
                 }
                 AgentInstallNotice.downloaded(ctx, pkg, name, release.version, apk.length())
                 set(AgentInstallState.WaitingForYou)
-                val outcome = withTimeoutOrNull(INSTALL_WAIT_MS) {
-                    Installer.installOutcome(ctx, apk, pkg, allowSilent = false, noticeLabel = name)
+                val result = withTimeoutOrNull(INSTALL_WAIT_MS) {
+                    Installer.installResult(ctx, apk, pkg, name, allowSilent = false, byAgent = true)
                 }
+                if (result == null) Installer.abandon(ctx, pkg, byAgent = true)
                 set(
-                    when (outcome) {
+                    when (result?.outcome) {
                         InstallOutcome.Installed -> AgentInstallState.Installed
                         InstallOutcome.Cancelled -> AgentInstallState.Cancelled
                         null -> AgentInstallState.TimedOut
-                        else -> AgentInstallState.Failed("Android didn't install it. The store app shows why.")
+                        else -> AgentInstallState.Failed(result?.reason ?: "Android didn't install it.")
                     },
                 )
             } catch (e: CancellationException) {

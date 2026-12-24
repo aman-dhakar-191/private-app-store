@@ -38,6 +38,7 @@ class DownloadTextTest {
 
     @Test fun otherStates() {
         assertEquals("Waiting for its turn…", DownloadText.line(DownloadState.Queued))
+        assertEquals("Downloaded. Tap Install to finish.", DownloadText.line(DownloadState.Confirm))
         assertEquals(
             "Installing… confirm on the Android screen if it asks",
             DownloadText.line(DownloadState.Installing),
