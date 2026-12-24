@@ -65,9 +65,8 @@ object RowText {
         description: String,
         download: DownloadState?,
     ): RowLine {
-        if (download != null) {
-            return RowLine(DownloadText.line(download), if (download is DownloadState.Failed) Tone.Error else Tone.Normal)
-        }
+        if (download is DownloadState.Failed) return RowLine(FailureText.row(download.message), Tone.Error)
+        if (download != null) return RowLine(DownloadText.line(download))
         val needs = "Requires Android $androidName or newer"
         val installed = installedVersion?.ifBlank { "?" }
         val size = if (latestSizeBytes > 0) " · ${DownloadText.size(latestSizeBytes)}" else ""

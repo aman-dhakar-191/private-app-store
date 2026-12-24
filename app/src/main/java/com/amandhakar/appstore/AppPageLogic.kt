@@ -26,10 +26,25 @@ object PageStatus {
         StatusText.Kind.NotInstalled, StatusText.Kind.NoRelease -> PageTag.None
     }
 
-    /** The one line under the tag: what is installed and what is newest, or why there is nothing to install. */
-    fun detail(installedVersion: String?, hasRelease: Boolean): String? = when {
-        installedVersion != null -> "Installed ${installedVersion.ifBlank { "?" }}"
-        !hasRelease -> "No APK release yet"
-        else -> null
+    /**
+     * The one line under the tag: what is installed and what is newest, or why there is nothing to
+     * install. An [early] build (experimental or pre-release) says so here instead of in a banner.
+     */
+    fun detail(
+        installedVersion: String?,
+        hasRelease: Boolean,
+        latestVersion: String? = null,
+        updateAvailable: Boolean = false,
+        early: Boolean = false,
+    ): String? {
+        val installed = installedVersion?.ifBlank { "?" }
+        val state = when {
+            installed != null && updateAvailable && latestVersion != null -> "$installed \u2192 $latestVersion"
+            installed != null -> "Installed $installed"
+            !hasRelease -> "No APK release yet"
+            else -> null
+        }
+        if (!early) return state
+        return if (state == null) "An early build, may break" else "$state \u00b7 an early build, may break"
     }
 }

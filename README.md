@@ -47,7 +47,9 @@ version, then installed apps with an update this phone can run), **Installed**, 
 installed**. Each app is one compact row: icon, name, one line that matters now (for an update
 "0.11.0 → 0.12.0 · 15.7 MB" and the first line of the release notes; "Up to date" with a tick; the
 description for an app not installed; "Requires Android 15 or newer" when the phone is too old) and
-one button on the right (**Update**, **Install**, **Open**). Test builds carry an amber
+one button on the right (**Update**, **Install**, **Open**). An app's page keeps its main button
+pinned to the bottom, with **Open** beside **Update**, and the app's icon travels from its row to
+the page and back. Test builds carry an amber
 **Pre-release** tag. Pull down to refresh; under the title it says when the list was last read
 ("Checked 4 min ago"). The **i** button opens About. The colours are fixed (light and dark) instead
 of following the wallpaper.
@@ -57,10 +59,10 @@ of following the wallpaper.
 While an app downloads, its row shows the step in words (Downloading, with how much of the file is
 done and a percentage; Installing, while Android asks you to confirm), a bar, and a cancel button.
 Cancelling stops the download and deletes the partly downloaded file. If a download fails (no
-network, or a file that doesn't match its checksum), the row says why and offers **Retry** and
-**Dismiss**.
+network, or a file that doesn't match its checksum), the row stays one line ("No space · Details")
+with **Retry**; tapping it opens a sheet with the whole reason, **Retry** and **Dismiss**.
 
-When two or more apps have updates, **Update all** appears in the Updates header. It goes
+When two or more apps have updates, **Update all** appears pinned to the bottom of the screen. It goes
 through them one after another: it downloads an app, installs it (Android asks you to confirm,
 unless silent updates are on and allowed), and only then does the next one start. **Cancel all** stops the one running and drops the rest, and
 **Cancel** on one app takes just that app out. The store's own update isn't part of Update all,
@@ -197,6 +199,8 @@ appear in a separate **Pre-release** section at the bottom of the store.
 - `tagPrefix` picks this app's releases when a repo publishes several apps: the store takes
   the highest version among releases whose tag starts with it (`demo-v1.0.2` → `1.0.2`),
   pre-releases included.
+- `"testBuild": false` hides the **Pre-release** tag, for a finished build that is published as a
+  GitHub pre-release only so it stays apart from the repo's latest release (Lumora Stable).
 - Keep these out of `apps`. Store versions older than 0.2.0 only read `apps` and would use
   the repo's latest normal release there, which may be a different app.
 

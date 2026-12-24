@@ -101,3 +101,19 @@ class UpdateAllTest {
         assertEquals("Update all (3)", UpdateAll.label(3))
     }
 }
+
+class FailureTextTest {
+    @Test fun storageIsNoSpace() {
+        assertEquals("No space", FailureText.short("Not enough storage. Free some space, then retry."))
+        assertEquals("No space", FailureText.short("Couldn't save the download. Free some space, then retry."))
+    }
+
+    @Test fun downloadFailuresHaveTheirOwnWords() {
+        assertEquals("Connection dropped", FailureText.short("The connection kept dropping. Check your network, then retry."))
+        assertEquals("Download failed", FailureText.short("404: download failed"))
+    }
+
+    @Test fun anythingElseIsInstallFailed() = assertEquals("Install failed", FailureText.short("Android didn't install it."))
+
+    @Test fun theRowPointsAtTheDetails() = assertEquals("No space \u00b7 Details", FailureText.row("Free some space"))
+}

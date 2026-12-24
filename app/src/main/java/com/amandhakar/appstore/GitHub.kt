@@ -22,6 +22,11 @@ data class CatalogApp(
      * start with [tagPrefix], instead of as the repo's latest release.
      */
     val prerelease: Boolean = false,
+    /**
+     * Whether a "prereleaseApps" entry is shown as a test build, with the Pre-release tag. "testBuild": false
+     * turns that off for a finished build that is only published as a pre-release to keep it apart.
+     */
+    val testBuild: Boolean = prerelease,
     val tagPrefix: String = "v",
     /** Optional address (https://...) or path in the store repo of the app's icon. See IconUrls. */
     val icon: String = "",
@@ -48,6 +53,23 @@ data class Release(
 )
 
 class GitHubException(message: String) : IOException(message)
+
+/** Reading a list of releases page by page. Free of Android calls so it can be unit tested. */
+object ReleasePages {
+    const val SIZE = 100
+    private const val MAX = 5
+
+    /** Pages 1, 2, … of [fetch] joined, stopping once [enough], at a short (last) page, or after five. */
+    fun <T> until(enough: (List<T>) -> Boolean, fetch: (page: Int) -> List<T>): List<T> {
+        val all = mutableListOf<T>()
+        for (page in 1..MAX) {
+            val next = fetch(page)
+            all += next
+            if (next.size < SIZE || enough(all)) break
+        }
+        return all
+    }
+}
 
 /**
  * index.json from the `index` branch: every catalog app's latest release, written by the
@@ -119,6 +141,7 @@ object GitHub {
                 description = app.text("description"),
                 minSdk = app.optInt("minSdk", 0),
                 prerelease = prerelease,
+                testBuild = prerelease && app.optBoolean("testBuild", true),
                 tagPrefix = app.text("tagPrefix").ifEmpty { "v" },
                 icon = app.text("icon"),
                 experimental = app.optBoolean("experimental", false),
@@ -129,9 +152,12 @@ object GitHub {
             )
         }
 
-    /** The repo's recent releases, newest first as GitHub lists them. One API call. */
-    suspend fun recentReleases(repo: String): List<RawRelease> = withContext(Dispatchers.IO) {
-        JSONArray(get("https://api.github.com/repos/$repo/releases?per_page=30")).objects().map {
+    /**
+     * The repo's recent releases, newest first as GitHub lists them, read back until [wanted] of them
+     * have tags starting with [prefix]. One API call for most repos.
+     */
+    suspend fun recentReleases(repo: String, prefix: String, wanted: Int): List<RawRelease> = withContext(Dispatchers.IO) {
+        releasesUntil(repo) { all -> all.count { it.getString("tag_name").startsWith(prefix) } >= wanted }.map {
             RawRelease(
                 tag = it.getString("tag_name"),
                 draft = it.optBoolean("draft"),
@@ -141,6 +167,12 @@ object GitHub {
             )
         }
     }
+
+    /** The repo's releases, a page at a time until [enough] of them are read. */
+    private fun releasesUntil(repo: String, enough: (List<JSONObject>) -> Boolean): List<JSONObject> =
+        ReleasePages.until(enough) { page ->
+            JSONArray(get("https://api.github.com/repos/$repo/releases?per_page=${ReleasePages.SIZE}&page=$page")).objects()
+        }
 
     suspend fun releaseFor(app: CatalogApp): Release? =
         if (app.prerelease) latestTaggedRelease(app.repo, app.tagPrefix) else latestRelease(app.repo)
@@ -158,12 +190,14 @@ object GitHub {
 
     /**
      * The highest version among the repo's recent releases (pre-releases included) whose tag starts
-     * with [prefix] and that has an .apk attached.
+     * with [prefix] and that has an .apk attached. A repo that publishes several apps can have many
+     * newer releases of another one, so pages are read until one of this app's turns up.
      */
     suspend fun latestTaggedRelease(repo: String, prefix: String): Release? = withContext(Dispatchers.IO) {
-        JSONArray(get("https://api.github.com/repos/$repo/releases?per_page=50")).objects()
+        fun matching(all: List<JSONObject>) = all
             .filter { !it.optBoolean("draft") && it.getString("tag_name").startsWith(prefix) }
             .mapNotNull { it.toRelease(prefix) }
+        matching(releasesUntil(repo) { matching(it).isNotEmpty() })
             .maxWithOrNull { a, b -> compareVersions(a.version, b.version) }
     }
 

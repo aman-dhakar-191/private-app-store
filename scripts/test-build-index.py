@@ -24,7 +24,7 @@ FAKE = {
     "/repos/me/game/releases/latest": rel("v1.10.0"),
     "/repos/me/empty/releases/latest": None,
     "/repos/me/noapk/releases/latest": rel("v2.0.0", apk=False),
-    "/repos/me/multi/releases?per_page=50": [
+    "/repos/me/multi/releases?per_page=100&page=1": [
         rel("demo-v1.9.0"),
         rel("demo-v1.10.0"),
         rel("demo-v2.0.0", draft=True),
@@ -64,6 +64,11 @@ check(index["releases"]["me/multi#demo-v"]["version"], "1.10.0", "highest tagged
 check(bi.compare_versions("1.10.0", "1.9.2") > 0, True, "numeric compare")
 check(bi.compare_versions("1.0.0-beta", "1.0.0") != 0, True, "suffix compare")
 check(bi.index_key({"repo": "a/b"}, True), "a/b#v", "default tag prefix in key")
+
+# An app whose releases are behind a full page of another app's is still found.
+pages = {1: [rel(f"v1.0.{n}") for n in range(100)], 2: [rel("stable-v1.0.0")]}
+found = bi.latest_tagged_release(lambda path: pages[int(path.rsplit("=", 1)[1])], "me/busy", "stable-v")
+check(found and found["version"], "1.0.0", "release on the second page")
 
 for f in failures:
     print("FAIL:", f, file=sys.stderr)

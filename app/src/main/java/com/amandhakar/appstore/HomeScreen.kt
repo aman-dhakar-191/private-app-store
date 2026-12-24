@@ -9,12 +9,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.launch
 
 /** The top of the home screen: the title, when the list was last checked, and the button to About. */
 @Composable
@@ -169,9 +177,12 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 @Composable
 fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-/** One app in the list. Tapping it opens the app's page; the right side holds the one thing to do next. */
+/**
+ * One app in the list. Tapping it opens the app's page, or why it failed; the right side holds the one thing to do next.
+ * [iconModifier] lets the icon travel to the app's page.
+ */
 @Composable
-fun AppRow(item: AppItem, onOpen: () -> Unit, actions: DownloadActions) {
+fun AppRow(item: AppItem, onOpen: () -> Unit, actions: DownloadActions, onDetails: () -> Unit, iconModifier: Modifier = Modifier) {
     val download = item.download
     val line = RowText.line(
         installedVersion = item.installedVersion,
@@ -185,13 +196,14 @@ fun AppRow(item: AppItem, onOpen: () -> Unit, actions: DownloadActions) {
     )
     val updating = item.installedVersion != null && item.updateAvailable && download == null
     RowFrame(
-        icon = { AppIcon(item, 52.dp, placeholder = true) },
+        icon = { AppIcon(item, 52.dp, iconModifier, placeholder = true) },
         name = item.app.name,
-        prerelease = item.app.prerelease,
+        prerelease = item.app.testBuild,
         line = line,
         note = if (updating) whatsNew(item) else null,
         download = download,
         onOpen = onOpen,
+        onDetails = onDetails,
     ) {
         RowAction(item, actions)
     }
@@ -199,12 +211,14 @@ fun AppRow(item: AppItem, onOpen: () -> Unit, actions: DownloadActions) {
 
 /** The store itself, shown among the updates when a newer version exists. */
 @Composable
-fun StoreRow(release: Release, download: DownloadState?, actions: DownloadActions, onOpen: () -> Unit) {
+fun StoreRow(release: Release, download: DownloadState?, actions: DownloadActions, onOpen: () -> Unit, onDetails: () -> Unit) {
     val context = LocalContext.current
     val icon = remember { AppIcons.installed(context, context.packageName, BuildConfig.VERSION_NAME) }
     val size = if (release.apkSize > 0) " · ${DownloadText.size(release.apkSize)}" else ""
-    val line = if (download != null) {
-        RowLine(DownloadText.line(download), if (download is DownloadState.Failed) Tone.Error else Tone.Normal)
+    val line = if (download is DownloadState.Failed) {
+        RowLine(FailureText.row(download.message), Tone.Error)
+    } else if (download != null) {
+        RowLine(DownloadText.line(download))
     } else {
         RowLine("${BuildConfig.VERSION_NAME} → ${release.version}$size")
     }
@@ -224,9 +238,10 @@ fun StoreRow(release: Release, download: DownloadState?, actions: DownloadAction
         note = if (download == null) ReleaseNotes.clean(release.notes).lineSequence().firstOrNull { it.isNotBlank() } else null,
         download = download,
         onOpen = onOpen,
+        onDetails = onDetails,
     ) {
         DownloadControls(download, actions) {
-            Button(onClick = actions.onStart, modifier = Modifier.height(44.dp)) { Text("Update") }
+            FilledTonalButton(onClick = actions.onStart, modifier = Modifier.height(44.dp)) { Text("Update") }
         }
     }
 }
@@ -241,10 +256,14 @@ private fun RowFrame(
     note: String?,
     download: DownloadState?,
     onOpen: () -> Unit,
+    onDetails: () -> Unit,
     control: @Composable () -> Unit,
 ) {
+    // A failed row stays one line: tapping it says why, in a sheet.
+    val failed = download is DownloadState.Failed
     Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Open $name", onClick = onOpen)
+        Modifier.fillMaxWidth()
+            .clickable(onClickLabel = if (failed) "Why $name failed" else "Open $name", onClick = if (failed) onDetails else onOpen)
             .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -272,7 +291,7 @@ private fun RowFrame(
                     line.text,
                     style = MaterialTheme.typography.bodyMedium,
                     color = color,
-                    maxLines = if (line.tone == Tone.Error) 3 else 1,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -308,7 +327,7 @@ fun PreReleaseTag() {
     }
 }
 
-/** Install while Android waits for an answer, Cancel while a download can be stopped, Retry and Dismiss after a failure, nothing while Android installs; else [idle]. */
+/** Install while Android waits for an answer, Cancel while a download can be stopped, Retry after a failure (Dismiss is in [FailureSheet]), nothing while Android installs; else [idle]. */
 @Composable
 private fun DownloadControls(download: DownloadState?, actions: DownloadActions, idle: @Composable () -> Unit) {
     when (download) {
@@ -318,11 +337,8 @@ private fun DownloadControls(download: DownloadState?, actions: DownloadActions,
                 Icon(StoreIcons.Close, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         DownloadState.Installing -> Unit
-        DownloadState.Confirm -> Button(onClick = actions.onConfirm, modifier = Modifier.height(44.dp)) { Text("Install") }
-        is DownloadState.Failed -> Column(horizontalAlignment = Alignment.End) {
-            Button(onClick = actions.onStart, modifier = Modifier.height(44.dp)) { Text("Retry") }
-            TextButton(onClick = actions.onDismiss) { Text("Dismiss", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
+        DownloadState.Confirm -> FilledTonalButton(onClick = actions.onConfirm, modifier = Modifier.height(44.dp)) { Text("Install") }
+        is DownloadState.Failed -> FilledTonalButton(onClick = actions.onStart, modifier = Modifier.height(44.dp)) { Text("Retry") }
     }
 }
 
@@ -335,7 +351,7 @@ private fun RowAction(item: AppItem, actions: DownloadActions) {
         val release = item.release
         when {
             release != null && installed && item.updateAvailable && item.compatible ->
-                Button(onClick = actions.onStart, modifier = Modifier.height(44.dp)) { Text("Update") }
+                FilledTonalButton(onClick = actions.onStart, modifier = Modifier.height(44.dp)) { Text("Update") }
             release != null && !installed && item.compatible ->
                 FilledTonalButton(onClick = actions.onStart, modifier = Modifier.height(44.dp)) { Text("Install") }
             release != null && !item.compatible && (!installed || item.updateAvailable) ->
@@ -358,19 +374,57 @@ private fun RowAction(item: AppItem, actions: DownloadActions) {
 private fun launchIntent(context: Context, item: AppItem) =
     if (item.app.packageName == context.packageName) null else context.packageManager.getLaunchIntentForPackage(item.app.packageName)
 
-/** The words and button that go with the Update all count: the button, or progress with Cancel all. */
+/**
+ * Update all, at the bottom of the home screen where the thumb is: the screen's one filled button,
+ * or how far the run has got with Cancel all.
+ */
 @Composable
-fun UpdateAllControl(count: Int, run: UpdateAllRun?, onUpdateAll: () -> Unit, onCancel: () -> Unit) {
-    if (run == null) {
-        FilledTonalButton(onClick = onUpdateAll, modifier = Modifier.height(44.dp)) { Text("Update all") }
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Updating ${minOf(run.done + 1, run.total)} of ${run.total}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            TextButton(onClick = onCancel) { Text("Cancel all") }
+fun UpdateAllBar(count: Int, run: UpdateAllRun?, onUpdateAll: () -> Unit, onCancel: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (run == null) {
+                    Button(onClick = onUpdateAll, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(UpdateAll.label(count)) }
+                } else {
+                    Text(
+                        "Updating ${minOf(run.done + 1, run.total)} of ${run.total}",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    )
+                    TextButton(onClick = onCancel, modifier = Modifier.height(52.dp)) { Text("Cancel all") }
+                }
+            }
+        }
+    }
+}
+
+/** Why an install failed, opened by tapping its row: the whole reason, with Retry and Dismiss. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FailureSheet(name: String, message: String, actions: DownloadActions, onClose: () -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    // The sheet slides away before the row changes under it.
+    val closeThen: (() -> Unit) -> Unit = { then ->
+        scope.launch { sheetState.hide() }.invokeOnCompletion {
+            onClose()
+            then()
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("Couldn't install $name", style = MaterialTheme.typography.titleLarge)
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(6.dp))
+            Button(onClick = { closeThen(actions.onStart) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Retry") }
+            TextButton(onClick = { closeThen(actions.onDismiss) }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Dismiss") }
         }
     }
 }

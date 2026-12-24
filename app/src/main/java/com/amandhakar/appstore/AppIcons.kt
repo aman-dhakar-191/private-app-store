@@ -29,6 +29,10 @@ object AppIcons {
         }
     }
 
+    /** The store repo icon if it is already loaded, so a screen that opens can show it at once. */
+    fun cachedRemote(app: CatalogApp): Bitmap? =
+        RemoteImages.cached(IconUrls.resolve(BuildConfig.RAW_BASE_URL, app.packageName, app.icon))
+
     /** The app's icon from the store repo, or null if there is none (or it can't be reached and none was saved). */
     suspend fun remote(context: Context, app: CatalogApp): Bitmap? =
         RemoteImages.load(

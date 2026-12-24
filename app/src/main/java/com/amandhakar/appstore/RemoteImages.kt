@@ -29,6 +29,9 @@ object RemoteImages {
 
     private val missing: MutableSet<String> = Collections.synchronizedSet(HashSet())
 
+    /** The picture at [url] if it is already in memory, without loading it. */
+    fun cached(url: String): Bitmap? = memory.get(url)
+
     /**
      * The picture at [url] (https only), or null if there is none or it can't be had. Files bigger
      * than [maxBytes] are refused; the picture is decoded no bigger than about [maxSide] pixels.

@@ -110,6 +110,15 @@
   ],
   "prereleaseApps": [
     {
+      "name": "Lumora Stable",
+      "package": "com.aman.lumora.stable",
+      "repo": "aman-dhakar-191/Lumora",
+      "tagPrefix": "stable-v",
+      "testBuild": false,
+      "description": "A private, local-first photo gallery for browsing and organizing the moments stored on your device.",
+      "minSdk": 26
+    },
+    {
       "name": "Passkey Demo",
       "package": "io.github.amandhakar.passkeydemo",
       "repo": "aman-dhakar-191/passkey-provider-android",

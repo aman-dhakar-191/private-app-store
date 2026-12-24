@@ -61,6 +61,25 @@ object DownloadText {
         }
 }
 
+/** A failed row's few words; the whole reason is in the sheet. Free of Android calls so it can be unit tested. */
+object FailureText {
+    fun short(message: String): String = when {
+        "Free some space" in message -> "No space"
+        "different key" in message -> "Signed differently"
+        "doesn't work on this phone" in message -> "Won't run on this phone"
+        "isn't a valid app" in message -> "Not a valid app"
+        "blocked the install" in message -> "Blocked by the phone"
+        "wasn't answered" in message -> "Not confirmed"
+        "connection kept dropping" in message -> "Connection dropped"
+        "checksum" in message -> "File check failed"
+        "rate limit" in message -> "GitHub is busy"
+        "download failed" in message -> "Download failed"
+        else -> "Install failed"
+    }
+
+    fun row(message: String): String = "${short(message)} \u00b7 Details"
+}
+
 /** "Update all": which apps it does, and what it says. */
 object UpdateAll {
     /**

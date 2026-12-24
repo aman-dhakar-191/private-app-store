@@ -98,7 +98,7 @@ class RowTextTest {
 
     @Test fun aFailedDownloadIsAnError() {
         val failed = DownloadState.Failed("The file didn't match.")
-        assertEquals(RowLine("The file didn't match.", Tone.Error), line("1.0", "2.0", update = true, download = failed))
+        assertEquals(RowLine("Install failed \u00b7 Details", Tone.Error), line("1.0", "2.0", update = true, download = failed))
     }
 }
 

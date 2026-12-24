@@ -41,6 +41,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -68,6 +74,7 @@ fun AppPage(
     onLoadHistory: () -> Unit,
     onBack: () -> Unit,
     actions: DownloadActions,
+    iconModifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     Scaffold(
@@ -81,30 +88,31 @@ fun AppPage(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
+        bottomBar = { ActionDock(item, actions) },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Hero(item)
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PageAction(item, actions)
-                check?.let {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        if (it.checking) {
-                            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Text(it.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Hero(item, iconModifier)
+            check?.let {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    if (it.checking) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
                     }
+                    Text(
+                        it.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
-            if (item.app.experimental) ExperimentalNotice()
-            if (item.app.prerelease) PreReleaseBanner(Modifier.padding(horizontal = 16.dp))
             FactsStrip(item, Modifier.padding(horizontal = 16.dp))
             if (item.app.description.isNotBlank()) {
                 Text(
@@ -114,19 +122,8 @@ fun AppPage(
                 )
             }
             if (item.app.screenshots.isNotEmpty()) Screenshots(item.app)
-            item.release?.let { release ->
-                PageCard(Modifier.padding(horizontal = 16.dp)) {
-                    Text("What's new in ${release.version}", style = MaterialTheme.typography.titleMedium)
-                    SelectionContainer {
-                        Text(
-                            ReleaseNotes.clean(release.notes).ifBlank { "No release notes." },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            VersionHistory(history, onLoadHistory, Modifier.padding(horizontal = 16.dp))
+            item.release?.let { release -> WhatsNew(release, Modifier.padding(horizontal = 16.dp)) }
+            VersionHistory(history, item.app.testBuild || !item.app.prerelease, onLoadHistory, Modifier.padding(horizontal = 16.dp))
             TextButton(
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${item.app.repo}/releases")))
@@ -141,40 +138,61 @@ fun AppPage(
     }
 }
 
-/** A rounded surface with a padded column, the box behind each block of the page. */
+/** The release notes, a few lines of them until "Show all". */
 @Composable
-private fun PageCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun WhatsNew(release: Release, modifier: Modifier = Modifier) {
+    var expanded by rememberSaveable(release.version) { mutableStateOf(false) }
+    var cut by remember(release.version) { mutableStateOf(false) }
     Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("What's new in ${release.version}", style = MaterialTheme.typography.titleMedium)
+            SelectionContainer {
+                Text(
+                    ReleaseNotes.clean(release.notes).ifBlank { "No release notes." },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (expanded) Int.MAX_VALUE else NOTES_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { if (!expanded) cut = it.hasVisualOverflow },
+                )
+            }
+            if (cut) {
+                TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) {
+                    Text(if (expanded) "Show less" else "Show all")
+                }
+            }
+        }
     }
 }
 
+private const val NOTES_LINES = 4
+
 /** The big centred icon, the name, the package, and a tag saying where the app stands. */
 @Composable
-private fun Hero(item: AppItem) {
+private fun Hero(item: AppItem, iconModifier: Modifier) {
     val kind = StatusText.kind(
         installed = item.installedVersion != null,
         hasRelease = item.release != null,
         updateAvailable = item.updateAvailable,
         compatible = item.compatible,
     )
-    val detail = PageStatus.detail(item.installedVersion, item.release != null)
+    val detail = PageStatus.detail(
+        installedVersion = item.installedVersion,
+        hasRelease = item.release != null,
+        latestVersion = item.release?.version,
+        updateAvailable = item.updateAvailable,
+        early = item.app.experimental || item.app.testBuild,
+    )
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        AppIcon(item, 96.dp, placeholder = true)
+        AppIcon(item, 96.dp, iconModifier, placeholder = true)
         Spacer(Modifier.height(6.dp))
         Text(
             item.app.name,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            item.app.packageName,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Row(
@@ -182,7 +200,7 @@ private fun Hero(item: AppItem) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (PageStatus.tag(kind)) {
-                PageTag.UpdateAvailable -> Tag("Update available", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                PageTag.UpdateAvailable -> Unit // the line below and the button already say so
                 PageTag.UpToDate -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(StoreIcons.CheckCircle, contentDescription = null, tint = storeColors.good, modifier = Modifier.size(16.dp))
                     Text("Up to date", style = MaterialTheme.typography.labelLarge, color = storeColors.good)
@@ -195,10 +213,15 @@ private fun Hero(item: AppItem) {
                 PageTag.None -> Unit
             }
             if (item.app.experimental) Tag("Experimental", storeColors.warnBackground, storeColors.warnText)
-            if (item.app.prerelease) Tag("Pre-release", storeColors.warnBackground, storeColors.warnText)
+            if (item.app.testBuild) Tag("Pre-release", storeColors.warnBackground, storeColors.warnText)
         }
         if (detail != null) {
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
         SilentUpdateHint(item)
     }
@@ -233,37 +256,52 @@ private fun Tag(text: String, background: Color, content: Color) {
     }
 }
 
-/** The one thing to do: Install, Update, Open or why not; while a download runs, where it is up to. */
+/**
+ * Pinned to the bottom of the page: Install, Update, Open or why not, with Open beside Update.
+ * While a download runs, where it is up to. Nothing when there is nothing to do.
+ */
 @Composable
-private fun PageAction(item: AppItem, actions: DownloadActions) {
+private fun ActionDock(item: AppItem, actions: DownloadActions) {
     val context = LocalContext.current
-    item.download?.let { download ->
-        PageCard { DownloadStatus(download, actions) }
-        return
-    }
     val installed = item.installedVersion != null
     val release = item.release
-    val big = Modifier.fillMaxWidth().height(52.dp)
     val launch = if (installed && item.app.packageName != context.packageName) {
         context.packageManager.getLaunchIntentForPackage(item.app.packageName)
     } else {
         null
     }
-    when {
-        release != null && installed && item.updateAvailable && item.compatible ->
-            Button(onClick = actions.onStart, modifier = big) { Text("Update") }
-        release != null && !installed && item.compatible ->
-            Button(onClick = actions.onStart, modifier = big) { Text("Install") }
-        release != null && !item.compatible && (!installed || item.updateAvailable) ->
-            Button(onClick = {}, enabled = false, modifier = big) {
-                Text("Needs Android ${Store.androidVersionName(item.app.minSdk)}+")
-            }
-        launch != null -> Button(onClick = { context.startActivity(launch) }, modifier = big) { Text("Open") }
-    }
-    // When an update is the main button, Open stays available as the quieter one under it.
     val updating = release != null && installed && item.updateAvailable && item.compatible
-    if (updating && launch != null) {
-        OutlinedButton(onClick = { context.startActivity(launch) }, modifier = big) { Text("Open") }
+    val installing = release != null && !installed && item.compatible
+    val tooNew = release != null && !item.compatible && (!installed || item.updateAvailable)
+    val download = item.download
+    if (download == null && !updating && !installing && !tooNew && launch == null) return
+
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val inset = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)
+            if (download != null) {
+                DownloadStatus(download, actions, inset)
+            } else {
+                Row(inset, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val big = Modifier.weight(1f).height(52.dp)
+                    when {
+                        updating -> {
+                            // Open stays available as the quieter one beside the update.
+                            if (launch != null) {
+                                OutlinedButton(onClick = { context.startActivity(launch) }, modifier = Modifier.height(52.dp)) { Text("Open") }
+                            }
+                            Button(onClick = actions.onStart, modifier = big) { Text("Update") }
+                        }
+                        installing -> Button(onClick = actions.onStart, modifier = big) { Text("Install") }
+                        tooNew -> Button(onClick = {}, enabled = false, modifier = big) {
+                            Text("Needs Android ${Store.androidVersionName(item.app.minSdk)}+")
+                        }
+                        launch != null -> Button(onClick = { context.startActivity(launch) }, modifier = big) { Text("Open") }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -284,23 +322,8 @@ private fun FactsStrip(item: AppItem, modifier: Modifier = Modifier) {
 @Composable
 private fun Fact(modifier: Modifier, value: String, label: String) {
     Column(modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** The amber note on a test build. */
-@Composable
-private fun PreReleaseBanner(modifier: Modifier = Modifier) {
-    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = storeColors.warnBackground) {
-        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-            Icon(StoreIcons.Warning, contentDescription = null, tint = storeColors.warnText, modifier = Modifier.size(20.dp))
-            Text(
-                "Pre-release: a test build. It may be unfinished or break.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = storeColors.warnText,
-            )
-        }
     }
 }
 
@@ -327,7 +350,7 @@ private fun Screenshots(app: CatalogApp) {
 
 /** "Version history" as a timeline: nothing is asked of GitHub until the person taps to show it. */
 @Composable
-private fun VersionHistory(history: HistoryState?, onLoad: () -> Unit, modifier: Modifier = Modifier) {
+private fun VersionHistory(history: HistoryState?, tagPrereleases: Boolean, onLoad: () -> Unit, modifier: Modifier = Modifier) {
     when (history) {
         null -> OutlinedButton(onClick = onLoad, modifier = modifier.fillMaxWidth().height(48.dp)) {
             Icon(StoreIcons.History, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -350,14 +373,14 @@ private fun VersionHistory(history: HistoryState?, onLoad: () -> Unit, modifier:
             Text("Version history", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 12.dp))
             if (history.entries.isEmpty()) Text("No earlier versions.", style = MaterialTheme.typography.bodySmall)
             history.entries.forEachIndexed { index, entry ->
-                TimelineEntry(entry, first = index == 0, last = index == history.entries.lastIndex)
+                TimelineEntry(entry, tagPrereleases, first = index == 0, last = index == history.entries.lastIndex)
             }
         }
     }
 }
 
 @Composable
-private fun TimelineEntry(entry: HistoryEntry, first: Boolean, last: Boolean) {
+private fun TimelineEntry(entry: HistoryEntry, tagPrereleases: Boolean, first: Boolean, last: Boolean) {
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.width(12.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
@@ -371,7 +394,7 @@ private fun TimelineEntry(entry: HistoryEntry, first: Boolean, last: Boolean) {
         Column(Modifier.weight(1f).padding(bottom = if (last) 0.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(entry.version, style = MaterialTheme.typography.titleSmall)
-                if (entry.prerelease) PreReleaseTag()
+                if (entry.prerelease && tagPrereleases) PreReleaseTag()
                 Spacer(Modifier.weight(1f))
                 if (entry.date.isNotBlank()) {
                     Text(entry.date, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
