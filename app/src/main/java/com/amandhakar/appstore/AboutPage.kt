@@ -2,6 +2,13 @@ package com.amandhakar.appstore
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,10 +18,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -42,6 +51,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -205,52 +217,83 @@ private fun InsiderCard(on: Boolean, onChange: (Boolean) -> Unit) {
     }
 }
 
-/** Experimental: whether AI agent apps on this phone may read the store and start updates (Agent Tools SDK). */
+/**
+ * Experimental: whether AI agent apps on this phone may read the store and start updates (Agent Tools SDK).
+ * Laid out as the design guide's settings screens are: a short heading, one card, and a whole row per switch.
+ */
 @Composable
 private fun AgentsCard() {
     val context = LocalContext.current
     var tools by remember { mutableStateOf(com.amandhakar.appstore.agent.AgentSettings.tools(context)) }
     var events by remember { mutableStateOf(com.amandhakar.appstore.agent.AgentSettings.events(context)) }
-    GroupCard {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.padding(horizontal = 28.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("AI agents", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "AI agents",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
+            )
+            Surface(shape = RoundedCornerShape(10.dp), color = storeColors.warnBackground) {
                 Text(
-                    "Experimental. Lets agent apps you allow, like Agent Bridge, see the store's apps, your installed " +
-                        "versions and waiting updates, and start an update. Android still asks you before anything installs.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    "Experimental",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = storeColors.warnText,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Switch(checked = tools, onCheckedChange = {
+        }
+        GroupCard {
+            SwitchRow(
+                title = "Let agent apps use the store",
+                detail = "Ones you allow can see its apps, your versions and waiting updates, and start an update. " +
+                    "Android still asks before anything installs.",
+                checked = tools,
+            ) {
                 com.amandhakar.appstore.agent.AgentSettings.setTools(context, it)
                 tools = it
-            })
-        }
-        if (tools) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            }
+            AnimatedVisibility(
+                visible = tools,
+                enter = expandVertically(spring(dampingRatio = 0.8f, stiffness = 200f)) + fadeIn(tween(250)),
+                exit = shrinkVertically(spring(dampingRatio = 0.8f, stiffness = 200f)) + fadeOut(tween(150)),
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Tell agent apps about new updates", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        "When the background check finds an update, agent apps can hear about it. Kept on this phone.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Column {
+                    RowDivider()
+                    SwitchRow(
+                        title = "Tell them about new updates",
+                        detail = "When the background check finds one. Kept on this phone.",
+                        checked = events,
+                    ) {
+                        com.amandhakar.appstore.agent.AgentSettings.setEvents(context, it)
+                        events = it
+                    }
                 }
-                Spacer(Modifier.width(12.dp))
-                Switch(checked = events, onCheckedChange = {
-                    com.amandhakar.appstore.agent.AgentSettings.setEvents(context, it)
-                    events = it
-                })
             }
         }
+    }
+}
+
+/** A setting that applies at once: tapping anywhere on the row flips its switch, and it is read as one thing. */
+@Composable
+private fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
