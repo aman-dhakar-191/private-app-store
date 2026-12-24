@@ -27,6 +27,8 @@ every app is a GitHub repo, every version is a release with an `.apk` attached.
    An update started by `install_update` shows one notification that changes in place: the download's
    progress bar, percentage and size (an Android 16 Live Update where the phone allows it), then
    "Downloaded" or "Couldn't download", then "Tap to install" if Android's screen didn't open by itself.
+   Downloads keep running after you leave the store (a foreground service with a progress
+   notification), and a dropped connection is picked up where it stopped.
    If you leave the store while an app downloads, Android won't let it open the install screen,
    so the store posts a "Tap to install" notification and the app's row gets an **Install**
    button. A failed install stays on the row with the reason and **Retry**. A tab with updates

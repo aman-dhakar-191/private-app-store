@@ -9,6 +9,11 @@
     <!-- Android 12+: updates of apps the store installed can skip Android's confirm screen. -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
+    <!-- Keeps a download running after the store leaves the screen. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <!-- Lets the store see which launchable apps are installed (and their versions)
          without needing QUERY_ALL_PACKAGES. -->
     <queries>
@@ -46,6 +51,11 @@
                 android:name="io.github.amandhakar.agenttools.DESCRIPTION"
                 android:value="See the store's apps, installed versions and waiting updates, and start an update" />
         </service>
+
+        <service
+            android:name=".DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <receiver
             android:name=".InstallReceiver"

@@ -9,14 +9,11 @@ import android.os.Build
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
@@ -117,7 +114,7 @@ object Installer {
 
     /**
      * Downloads the APK, reporting how many bytes are done of how many ([total] is 0 when the size
-     * isn't known). Cancelling the caller stops the download and deletes the partly downloaded file.
+     * isn't known). A dropped connection is picked up where it stopped. Cancelling the caller stops the download and deletes the partly downloaded file.
      * When [expectedSha256] is a valid SHA-256 the file must match it, otherwise it is deleted and
      * [ChecksumException] is thrown. With none (an older release GitHub gave no checksum for) the
      * file is not checked.
@@ -131,35 +128,11 @@ object Installer {
     ): File = withContext(Dispatchers.IO) {
         val file = File(context.cacheDir, fileName)
         val digest = MessageDigest.getInstance("SHA-256")
-        val conn = URL(url).openConnection() as HttpURLConnection
         try {
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 30_000
-            if (conn.responseCode !in 200..299) {
-                throw GitHubException("${conn.responseCode}: download failed")
-            }
-            val total = maxOf(conn.contentLengthLong, 0L)
-            onProgress(0, total)
-            conn.inputStream.use { input ->
-                file.outputStream().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    var done = 0L
-                    while (true) {
-                        ensureActive() // stops here when the download is cancelled
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        output.write(buffer, 0, n)
-                        digest.update(buffer, 0, n)
-                        done += n
-                        onProgress(done, total)
-                    }
-                }
-            }
+            ResumableDownload.fetch(url, file, digest, onProgress)
         } catch (e: Exception) {
-            file.delete() // cancelled or failed: never leave half a file behind
+            file.delete() // cancelled or given up: never leave half a file behind
             throw e
-        } finally {
-            conn.disconnect()
         }
         val expected = Checksums.normalise(expectedSha256)
         if (expected.isNotEmpty() && !Checksums.matches(expected, Checksums.hex(digest.digest()))) {
