@@ -96,3 +96,37 @@ object UpdateAll {
 
 /** How far "Update all" has got: [done] apps are finished and the next is being handled. */
 data class UpdateAllRun(val done: Int, val total: Int)
+
+/** What the icon is doing in the "Fill" download animation. */
+enum class FillPhase { Idle, Waiting, Filling, Rocking, Installing, Done, Failed }
+
+/** The numbers behind the Fill animation. Free of Android calls so it can be unit tested. */
+object Fill {
+    fun phase(state: DownloadState?): FillPhase = when (state) {
+        null -> FillPhase.Idle
+        DownloadState.Queued -> FillPhase.Waiting
+        is DownloadState.Downloading -> when {
+            state.bytesTotal > 0 -> FillPhase.Filling
+            // Size unknown: the level rocks. Before the first byte it only breathes.
+            state.bytesDone > 0 -> FillPhase.Rocking
+            else -> FillPhase.Waiting
+        }
+        DownloadState.Installing -> FillPhase.Installing
+        DownloadState.Confirm -> FillPhase.Done
+        is DownloadState.Failed -> FillPhase.Failed
+    }
+
+    /** Where the water stands on a screen that opens part way through. */
+    fun startLevel(phase: FillPhase, fraction: Float): Float = when (phase) {
+        FillPhase.Filling -> fraction
+        FillPhase.Rocking -> 0.45f
+        FillPhase.Installing, FillPhase.Done -> 1f
+        FillPhase.Idle, FillPhase.Waiting, FillPhase.Failed -> 0f
+    }
+
+    /** The wave's height at [level] (0..1): flat under 5% and over 95%, [full] in between. */
+    fun waveHeight(level: Float, full: Float): Float = full * (minOf(level, 1f - level) / 0.05f).coerceIn(0f, 1f)
+
+    /** The level in 5% steps, for phones with animations removed. */
+    fun stepped(level: Float): Float = (level * 20f).roundToInt() / 20f
+}

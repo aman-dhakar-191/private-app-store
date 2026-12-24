@@ -188,7 +188,9 @@ private fun Hero(item: AppItem, iconModifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        AppIcon(item, 96.dp, iconModifier, placeholder = true)
+        DownloadFill(item.download, item.installedVersion, iconShape(96.dp), iconModifier) {
+            AppIcon(item, 96.dp, placeholder = true)
+        }
         Spacer(Modifier.height(6.dp))
         Text(
             item.app.name,

@@ -54,7 +54,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -447,6 +446,9 @@ fun InstallPermissionCard(onAllow: () -> Unit) {
     }
 }
 
+/** The rounded corner of an app icon drawn at [size]. */
+fun iconShape(size: Dp) = RoundedCornerShape(size * 0.22f)
+
 /**
  * The app's icon, rounded. An installed app shows its own icon; otherwise the icon is downloaded
  * from the store repo. With neither, nothing is drawn, which is how the list looked before icons.
@@ -466,12 +468,12 @@ fun AppIcon(item: AppItem, size: Dp, modifier: Modifier = Modifier, placeholder:
         Image(
             bitmap = bitmap.asImageBitmap(),
             contentDescription = null,
-            modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.22f)),
+            modifier = modifier.size(size).clip(iconShape(size)),
         )
     } else if (placeholder) {
         // No icon yet (or none in the store repo): the app's first letter on a soft tile.
         Box(
-            modifier.size(size).clip(RoundedCornerShape(size * 0.22f)).background(MaterialTheme.colorScheme.primaryContainer),
+            modifier.size(size).clip(iconShape(size)).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -484,8 +486,9 @@ fun AppIcon(item: AppItem, size: Dp, modifier: Modifier = Modifier, placeholder:
 }
 
 /**
- * Where a download and install are up to: the step in words, the amount downloaded, a bar, and the
+ * Where a download and install are up to: the step in words, the amount downloaded, and the
  * button that fits (Cancel while it can still be stopped, Retry and Dismiss after a failure).
+ * The progress itself is the app's icon filling up (see [DownloadFill]).
  */
 @Composable
 fun DownloadStatus(state: DownloadState, actions: DownloadActions, modifier: Modifier = Modifier) {
@@ -507,15 +510,6 @@ fun DownloadStatus(state: DownloadState, actions: DownloadActions, modifier: Mod
                 Text(DownloadText.line(state), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 if (state is DownloadState.Downloading || state is DownloadState.Queued) {
                     TextButton(onClick = actions.onCancel) { Text("Cancel") }
-                }
-            }
-            if (state !is DownloadState.Queued) {
-                val bar = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
-                val fraction = DownloadText.fraction(state)
-                if (fraction != null) {
-                    LinearProgressIndicator(progress = { fraction }, modifier = bar)
-                } else {
-                    LinearProgressIndicator(modifier = bar) // size unknown, or waiting on Android: keeps moving
                 }
             }
         }

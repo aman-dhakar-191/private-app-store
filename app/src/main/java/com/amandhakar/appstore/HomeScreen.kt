@@ -26,7 +26,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -34,11 +33,11 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -196,7 +195,13 @@ fun AppRow(item: AppItem, onOpen: () -> Unit, actions: DownloadActions, onDetail
     )
     val updating = item.installedVersion != null && item.updateAvailable && download == null
     RowFrame(
-        icon = { AppIcon(item, 52.dp, iconModifier, placeholder = true) },
+        icon = {
+            key(item.app.packageName) {
+                DownloadFill(download, item.installedVersion, iconShape(52.dp), iconModifier) {
+                    AppIcon(item, 52.dp, placeholder = true)
+                }
+            }
+        },
         name = item.app.name,
         prerelease = item.app.testBuild,
         line = line,
@@ -225,11 +230,13 @@ fun StoreRow(release: Release, download: DownloadState?, actions: DownloadAction
     RowFrame(
         icon = {
             if (icon != null) {
-                Image(
-                    bitmap = icon.asImageBitmap(),
-                    contentDescription = null,
-                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)),
-                )
+                DownloadFill(download, BuildConfig.VERSION_NAME, RoundedCornerShape(14.dp)) {
+                    Image(
+                        bitmap = icon.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.size(52.dp),
+                    )
+                }
             }
         },
         name = "App Store",
@@ -246,7 +253,7 @@ fun StoreRow(release: Release, download: DownloadState?, actions: DownloadAction
     }
 }
 
-/** The shared look of a row: icon, name (and the Pre-release tag), a line, an optional note and bar, and a control. */
+/** The shared look of a row: icon, name (and the Pre-release tag), a line, an optional note, and a control. */
 @Composable
 private fun RowFrame(
     icon: @Composable () -> Unit,
@@ -303,11 +310,6 @@ private fun RowFrame(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            if (download is DownloadState.Downloading || download is DownloadState.Installing) {
-                val fraction = DownloadText.fraction(download)
-                val bar = Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
-                if (fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = bar) else LinearProgressIndicator(modifier = bar)
             }
         }
         control()
