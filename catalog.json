@@ -19,7 +19,8 @@
       "package": "com.aman.lumora",
       "repo": "aman-dhakar-191/Lumora",
       "description": "A private, local-first photo gallery for browsing and organizing the moments stored on your device.",
-      "minSdk": 26
+      "minSdk": 26,
+      "audience": "insider"
     },
     {
       "name": "Glimpse",

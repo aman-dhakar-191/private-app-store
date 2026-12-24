@@ -32,6 +32,8 @@ data class CatalogApp(
      * warning, and asks for confirmation before its first install. Works in either list.
      */
     val experimental: Boolean = false,
+    /** From "audience": "insider". Hidden unless "Show insider apps" is on. See [InsiderApps]. */
+    val insider: Boolean = false,
 )
 
 /** The latest GitHub release of an app that has an APK attached. */
@@ -120,6 +122,7 @@ object GitHub {
                 tagPrefix = app.text("tagPrefix").ifEmpty { "v" },
                 icon = app.text("icon"),
                 experimental = app.optBoolean("experimental", false),
+                insider = app.text("audience") == "insider",
                 screenshots = (app.optJSONArray("screenshots") ?: JSONArray()).let { list ->
                     (0 until list.length()).map { jsonText(list.opt(it)) }.filter { it.isNotBlank() }
                 },

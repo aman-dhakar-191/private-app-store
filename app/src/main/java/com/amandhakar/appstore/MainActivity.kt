@@ -163,6 +163,7 @@ fun StoreScreen(vm: StoreViewModel = viewModel()) {
             updateDownload = state.storeDownload,
             updateActions = storeActions,
             onCheck = vm::checkStoreUpdate,
+            onInsiderChange = vm::setInsiderShown,
             onBack = { showAbout = false },
         )
         return

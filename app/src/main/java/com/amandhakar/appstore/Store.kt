@@ -38,6 +38,9 @@ object Store {
      * all apps); only apps the index doesn't list yet are asked of the GitHub API. A newer release found by
      * asking GitHub about one app directly ([DirectChecks]) wins over the index, which can lag. A failed request
      * falls back to the copy saved last time; this throws only when nothing was ever saved.
+     *
+     * Insider apps are left out here (and in [savedApps]) unless switched on, so the screens, the background
+     * check and the agent tools all agree. See [InsiderApps].
      */
     suspend fun loadApps(context: Context): LoadedApps = coroutineScope {
         val saved = savedResponses(context)
@@ -46,7 +49,7 @@ object Store {
         // The store is updated through its own banner, so it is not listed with the other apps.
         val apps = GitHub.parseCatalog(catalog.body).filter { it.packageName != BuildConfig.APPLICATION_ID }
         // The background check runs these on several threads at once.
-        val unchecked = Collections.synchronizedList(mutableListOf<Pair<String, String>>())
+        val unchecked = Collections.synchronizedList(mutableListOf<Pair<CatalogApp, String>>())
         val items = apps.map { app ->
             async {
                 val listed = index?.value?.takeIf { it.has(app) }
@@ -56,20 +59,25 @@ object Store {
                     try {
                         GitHub.releaseFor(app)
                     } catch (e: IOException) {
-                        unchecked += app.name to (e.message ?: e.toString())
+                        unchecked += app to (e.message ?: e.toString())
                         null
                     }
                 }
                 AppItem(app, release, installedVersion(context, app.packageName))
             }
         }.awaitAll().let { DirectChecks.apply(context, it) }
+        // Read after the waiting above, so a switch flipped during a slow load still counts.
+        val shown = InsiderApps.shown(context)
+        val visible = InsiderApps.visible(items, shown) { it.app.insider }
+        // A hidden app is never named in the note either.
+        val failures = InsiderApps.visible(unchecked.toList(), shown) { it.first.insider }
         val notice = when {
             catalog.error != null -> "Showing the list saved earlier. ${catalog.error}"
-            unchecked.isNotEmpty() ->
-                "Couldn't check ${unchecked.joinToString { it.first }}. ${unchecked.first().second}"
+            failures.isNotEmpty() ->
+                "Couldn't check ${failures.joinToString { it.first.name }}. ${failures.first().second}"
             else -> index?.error?.let { "Showing versions saved earlier. $it" }
         }
-        LoadedApps(items, notice)
+        LoadedApps(visible, notice)
     }
 
     /**
@@ -98,7 +106,8 @@ object Store {
         val items = apps.map { app ->
             AppItem(app, index?.takeIf { it.has(app) }?.release(app), installedVersion(context, app.packageName))
         }
-        return LoadedApps(DirectChecks.apply(context, items), null)
+        val visible = InsiderApps.visible(items, InsiderApps.shown(context)) { it.app.insider }
+        return LoadedApps(DirectChecks.apply(context, visible), null)
     }
 
     /** [storeUpdate] from the saved index only, with no network. Null when none is newer or nothing was saved. */
