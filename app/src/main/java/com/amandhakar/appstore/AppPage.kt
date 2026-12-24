@@ -123,7 +123,7 @@ fun AppPage(
             }
             if (item.app.screenshots.isNotEmpty()) Screenshots(item.app)
             item.release?.let { release -> WhatsNew(release, Modifier.padding(horizontal = 16.dp)) }
-            VersionHistory(history, onLoadHistory, Modifier.padding(horizontal = 16.dp))
+            VersionHistory(history, item.app.testBuild || !item.app.prerelease, onLoadHistory, Modifier.padding(horizontal = 16.dp))
             TextButton(
                 onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${item.app.repo}/releases")))
@@ -181,7 +181,7 @@ private fun Hero(item: AppItem, iconModifier: Modifier) {
         hasRelease = item.release != null,
         latestVersion = item.release?.version,
         updateAvailable = item.updateAvailable,
-        early = item.app.experimental || item.app.prerelease,
+        early = item.app.experimental || item.app.testBuild,
     )
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp),
@@ -213,7 +213,7 @@ private fun Hero(item: AppItem, iconModifier: Modifier) {
                 PageTag.None -> Unit
             }
             if (item.app.experimental) Tag("Experimental", storeColors.warnBackground, storeColors.warnText)
-            if (item.app.prerelease) Tag("Pre-release", storeColors.warnBackground, storeColors.warnText)
+            if (item.app.testBuild) Tag("Pre-release", storeColors.warnBackground, storeColors.warnText)
         }
         if (detail != null) {
             Text(
@@ -350,7 +350,7 @@ private fun Screenshots(app: CatalogApp) {
 
 /** "Version history" as a timeline: nothing is asked of GitHub until the person taps to show it. */
 @Composable
-private fun VersionHistory(history: HistoryState?, onLoad: () -> Unit, modifier: Modifier = Modifier) {
+private fun VersionHistory(history: HistoryState?, tagPrereleases: Boolean, onLoad: () -> Unit, modifier: Modifier = Modifier) {
     when (history) {
         null -> OutlinedButton(onClick = onLoad, modifier = modifier.fillMaxWidth().height(48.dp)) {
             Icon(StoreIcons.History, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -373,14 +373,14 @@ private fun VersionHistory(history: HistoryState?, onLoad: () -> Unit, modifier:
             Text("Version history", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 12.dp))
             if (history.entries.isEmpty()) Text("No earlier versions.", style = MaterialTheme.typography.bodySmall)
             history.entries.forEachIndexed { index, entry ->
-                TimelineEntry(entry, first = index == 0, last = index == history.entries.lastIndex)
+                TimelineEntry(entry, tagPrereleases, first = index == 0, last = index == history.entries.lastIndex)
             }
         }
     }
 }
 
 @Composable
-private fun TimelineEntry(entry: HistoryEntry, first: Boolean, last: Boolean) {
+private fun TimelineEntry(entry: HistoryEntry, tagPrereleases: Boolean, first: Boolean, last: Boolean) {
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.width(12.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
@@ -394,7 +394,7 @@ private fun TimelineEntry(entry: HistoryEntry, first: Boolean, last: Boolean) {
         Column(Modifier.weight(1f).padding(bottom = if (last) 0.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(entry.version, style = MaterialTheme.typography.titleSmall)
-                if (entry.prerelease) PreReleaseTag()
+                if (entry.prerelease && tagPrereleases) PreReleaseTag()
                 Spacer(Modifier.weight(1f))
                 if (entry.date.isNotBlank()) {
                     Text(entry.date, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

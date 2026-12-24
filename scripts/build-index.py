@@ -9,8 +9,9 @@ Usage: GITHUB_TOKEN=... scripts/build-index.py catalog.json owner/store-repo > i
 
 The release-picking rules match GitHub.kt in the app:
 - apps: the repo's latest release, first .apk asset, tag "v1.2.3" -> version "1.2.3"
-- prereleaseApps: the highest version among the repo's last 50 releases (pre-releases
-  included, drafts excluded) whose tag starts with tagPrefix and that has an .apk
+- prereleaseApps: the highest version among the repo's releases (pre-releases included,
+  drafts excluded) whose tag starts with tagPrefix and that has an .apk. Releases are read
+  100 at a time, newest first, until a page holds one (500 at most)
 """
 import json
 import os
@@ -20,6 +21,8 @@ import urllib.error
 import urllib.request
 
 API = "https://api.github.com"
+PAGE_SIZE = 100  # must match ReleasePages in GitHub.kt
+MAX_PAGES = 5
 
 
 def index_key(app, prerelease):
@@ -77,12 +80,16 @@ def latest_release(fetch, repo):
 
 def latest_tagged_release(fetch, repo, prefix):
     best = None
-    for rel in fetch(f"/repos/{repo}/releases?per_page=50") or []:
-        if rel.get("draft") or not rel["tag_name"].startswith(prefix):
-            continue
-        r = to_release(rel, prefix)
-        if r and (best is None or compare_versions(r["version"], best["version"]) > 0):
-            best = r
+    for page in range(1, MAX_PAGES + 1):
+        rels = fetch(f"/repos/{repo}/releases?per_page={PAGE_SIZE}&page={page}") or []
+        for rel in rels:
+            if rel.get("draft") or not rel["tag_name"].startswith(prefix):
+                continue
+            r = to_release(rel, prefix)
+            if r and (best is None or compare_versions(r["version"], best["version"]) > 0):
+                best = r
+        if best or len(rels) < PAGE_SIZE:
+            break
     return best
 
 

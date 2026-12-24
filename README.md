@@ -199,6 +199,8 @@ appear in a separate **Pre-release** section at the bottom of the store.
 - `tagPrefix` picks this app's releases when a repo publishes several apps: the store takes
   the highest version among releases whose tag starts with it (`demo-v1.0.2` → `1.0.2`),
   pre-releases included.
+- `"testBuild": false` hides the **Pre-release** tag, for a finished build that is published as a
+  GitHub pre-release only so it stays apart from the repo's latest release (Lumora Stable).
 - Keep these out of `apps`. Store versions older than 0.2.0 only read `apps` and would use
   the repo's latest normal release there, which may be a different app.
 

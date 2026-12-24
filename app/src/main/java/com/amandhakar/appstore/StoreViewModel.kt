@@ -158,7 +158,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         setHistory(pkg, HistoryState.Loading)
         viewModelScope.launch {
             val result = try {
-                val raw = GitHub.recentReleases(item.app.repo)
+                val raw = GitHub.recentReleases(item.app.repo, item.app.tagPrefix, HISTORY_LIMIT)
                 HistoryState.Loaded(History.select(raw, item.app.tagPrefix, item.app.prerelease, HISTORY_LIMIT))
             } catch (e: IOException) {
                 HistoryState.Failed("Couldn't load the version history (${e.message}).")

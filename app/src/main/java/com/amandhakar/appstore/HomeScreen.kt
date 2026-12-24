@@ -198,7 +198,7 @@ fun AppRow(item: AppItem, onOpen: () -> Unit, actions: DownloadActions, onDetail
     RowFrame(
         icon = { AppIcon(item, 52.dp, iconModifier, placeholder = true) },
         name = item.app.name,
-        prerelease = item.app.prerelease,
+        prerelease = item.app.testBuild,
         line = line,
         note = if (updating) whatsNew(item) else null,
         download = download,
