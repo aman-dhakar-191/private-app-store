@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -86,6 +87,16 @@ class MainActivity : ComponentActivity() {
         setContent { StoreTheme { StoreScreen() } }
     }
 
+    override fun onStart() {
+        super.onStart()
+        Installer.storeVisible = true
+    }
+
+    override fun onStop() {
+        Installer.storeVisible = false
+        super.onStop()
+    }
+
     /** Needed on Android 13+ for the background update notifications. Android asks only once. */
     private fun askNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -118,6 +129,9 @@ fun StoreScreen(vm: StoreViewModel = viewModel()) {
 
     // Which home tab is open. Kept here, above the early returns for the About and app pages, so it survives opening one.
     var experimentalTab by rememberSaveable { mutableStateOf(false) }
+    // Each tab's place in its list, kept here for the same reason, so Back returns to where you were.
+    val appsList = rememberLazyListState()
+    val experimentalList = rememberLazyListState()
 
     // An experimental app that isn't installed yet asks "are you sure" first; the dialog is further down.
     var warnPackage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -145,12 +159,14 @@ fun StoreScreen(vm: StoreViewModel = viewModel()) {
             onStart = { onInstall(item) },
             onCancel = { vm.cancelDownload(item) },
             onDismiss = { vm.dismissFailure(item) },
+            onConfirm = { Installer.showConfirm(context, item.app.packageName) },
         )
     }
     val storeActions = DownloadActions(
         onStart = { if (canInstall(context)) vm.updateStore() else askInstallPermission(context) },
         onCancel = vm::cancelStoreDownload,
         onDismiss = vm::dismissStoreFailure,
+        onConfirm = { Installer.showConfirm(context, BuildConfig.APPLICATION_ID) },
     )
 
     // The About page replaces the list while it is open; Back returns to the list.
@@ -204,13 +220,21 @@ fun StoreScreen(vm: StoreViewModel = viewModel()) {
             onRefresh = vm::refresh,
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = if (tab == HomeTab.Experimental) experimentalList else appsList,
+                contentPadding = PaddingValues(bottom = 32.dp),
+            ) {
                 item(key = "header") {
                     HomeHeader(checkedText = TimeText.checked(now, state.checkedAtMillis), onAbout = { showAbout = true })
                 }
                 if (showTabs) {
                     item(key = "tabs") {
-                        HomeTabRow(selected = tab, onSelect = { experimentalTab = it == HomeTab.Experimental })
+                        HomeTabRow(
+                            selected = tab,
+                            updates = HomeTab.entries.associateWith { HomeTabs.updateCount(state.items, it, state.storeUpdate) },
+                            onSelect = { experimentalTab = it == HomeTab.Experimental },
+                        )
                     }
                     if (tab == HomeTab.Experimental) item(key = "experimental-notice") { ExperimentalNotice() }
                 }
@@ -359,6 +383,12 @@ fun DownloadStatus(state: DownloadState, actions: DownloadActions, modifier: Mod
                 Button(onClick = actions.onStart) { IconLabel(StoreIcons.Refresh, "Retry") }
                 TextButton(onClick = actions.onDismiss) { Text("Dismiss") }
             }
+        } else if (state == DownloadState.Confirm) {
+            Text(DownloadText.line(state), style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = actions.onConfirm) { Text("Install") }
+                TextButton(onClick = actions.onCancel) { Text("Cancel") }
+            }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(DownloadText.line(state), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
@@ -379,8 +409,13 @@ fun DownloadStatus(state: DownloadState, actions: DownloadActions, modifier: Mod
     }
 }
 
-/** What the buttons under a download do: start (or retry), cancel, and clear a failure message. */
-class DownloadActions(val onStart: () -> Unit, val onCancel: () -> Unit, val onDismiss: () -> Unit)
+/** What the buttons under a download do: start (or retry), cancel, clear a failure, open Android's confirm screen. */
+class DownloadActions(
+    val onStart: () -> Unit,
+    val onCancel: () -> Unit,
+    val onDismiss: () -> Unit,
+    val onConfirm: () -> Unit,
+)
 
 /** A small icon followed by text, for buttons and headings. */
 @Composable

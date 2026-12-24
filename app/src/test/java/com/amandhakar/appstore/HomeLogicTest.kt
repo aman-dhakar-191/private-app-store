@@ -159,6 +159,15 @@ class HomeTabsTest {
         assertEquals(false, HomeTabs.showTabs(emptyList()))
     }
 
+    @Test fun eachTabCountsItsOwnUpdates() {
+        val items = listOf(item("a", false, installed = "0.1"), item("x", true, installed = "0.1"), item("y", true))
+        val older = items.map { it.copy(release = Release("v9", "9.0", "", "u", 1)) }
+        val store = Release("v9", "9.0", "", "u", 1)
+        assertEquals(2, HomeTabs.updateCount(older, HomeTab.Apps, store) { true })
+        assertEquals(1, HomeTabs.updateCount(older, HomeTab.Experimental, store) { true })
+        assertEquals(0, HomeTabs.updateCount(older, HomeTab.Experimental, store) { false })
+    }
+
     @Test fun installingAnExperimentalAppAsksFirst() = assertEquals(true, HomeTabs.needsWarning(item("x", true)))
 
     @Test fun aNormalAppNeverAsks() = assertEquals(false, HomeTabs.needsWarning(item("a", false)))

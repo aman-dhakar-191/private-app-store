@@ -34,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,7 +60,7 @@ fun HomeHeader(checkedText: String, onAbout: () -> Unit) {
 
 /** The Apps / Experimental switch under the header. */
 @Composable
-fun HomeTabRow(selected: HomeTab, onSelect: (HomeTab) -> Unit) {
+fun HomeTabRow(selected: HomeTab, updates: Map<HomeTab, Int>, onSelect: (HomeTab) -> Unit) {
     TabRow(
         selectedTabIndex = selected.ordinal,
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -66,10 +68,25 @@ fun HomeTabRow(selected: HomeTab, onSelect: (HomeTab) -> Unit) {
         modifier = Modifier.padding(horizontal = 16.dp),
     ) {
         HomeTab.entries.forEach { tab ->
+            val name = if (tab == HomeTab.Apps) "Apps" else "Experimental"
+            val count = updates[tab] ?: 0
             Tab(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
-                text = { Text(if (tab == HomeTab.Apps) "Apps" else "Experimental") },
+                text = {
+                    if (count == 0) {
+                        Text(name)
+                    } else {
+                        Row(
+                            Modifier.clearAndSetSemantics { contentDescription = "$name, ${UpdateAll.summary(count)}" },
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(name)
+                            CountPill(count)
+                        }
+                    }
+                },
             )
         }
     }
@@ -118,16 +135,22 @@ fun SectionHeader(title: String, count: Int, trailing: @Composable () -> Unit = 
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
         Spacer(Modifier.width(8.dp))
-        Surface(shape = RoundedCornerShape(11.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-            Text(
-                "$count",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-        }
+        CountPill(count)
         Spacer(Modifier.weight(1f))
         trailing()
+    }
+}
+
+/** A small rounded count, next to a section's title or a tab's name. */
+@Composable
+private fun CountPill(count: Int) {
+    Surface(shape = RoundedCornerShape(11.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+        Text(
+            "$count",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
     }
 }
 
@@ -285,7 +308,7 @@ fun PreReleaseTag() {
     }
 }
 
-/** Cancel while a download can be stopped, Retry and Dismiss after a failure, nothing while Android installs; else [idle]. */
+/** Install while Android waits for an answer, Cancel while a download can be stopped, Retry and Dismiss after a failure, nothing while Android installs; else [idle]. */
 @Composable
 private fun DownloadControls(download: DownloadState?, actions: DownloadActions, idle: @Composable () -> Unit) {
     when (download) {
@@ -295,6 +318,7 @@ private fun DownloadControls(download: DownloadState?, actions: DownloadActions,
                 Icon(StoreIcons.Close, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         DownloadState.Installing -> Unit
+        DownloadState.Confirm -> Button(onClick = actions.onConfirm, modifier = Modifier.height(44.dp)) { Text("Install") }
         is DownloadState.Failed -> Column(horizontalAlignment = Alignment.End) {
             Button(onClick = actions.onStart, modifier = Modifier.height(44.dp)) { Text("Retry") }
             TextButton(onClick = actions.onDismiss) { Text("Dismiss", color = MaterialTheme.colorScheme.onSurfaceVariant) }

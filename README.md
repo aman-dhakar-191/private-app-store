@@ -27,6 +27,10 @@ every app is a GitHub repo, every version is a release with an `.apk` attached.
    An update started by `install_update` shows one notification that changes in place: the download's
    progress bar, percentage and size (an Android 16 Live Update where the phone allows it), then
    "Downloaded" or "Couldn't download", then "Tap to install" if Android's screen didn't open by itself.
+   If you leave the store while an app downloads, Android won't let it open the install screen,
+   so the store posts a "Tap to install" notification and the app's row gets an **Install**
+   button. A failed install stays on the row with the reason and **Retry**. A tab with updates
+   shows their count.
 7. Install downloads the APK, checks it against the SHA-256 GitHub published for that file (a
    corrupted or swapped download is refused and deleted), and hands it to Android's package
    installer, which shows the normal system confirmation. **Silent updates** (About, off by

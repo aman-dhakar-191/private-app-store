@@ -14,6 +14,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 /**
+ * Also the "Tap to install" notification for the store's own installs, when Android wants an answer while the store
+ * is in the background.
+ *
  * The one notification for an update an AI agent started, kept per app and changed in place: first the download
  * with a progress bar, percentage and size (an Android 16 Live Update where the phone allows it), then
  * "Downloaded" or "Couldn't download", then "Tap to install". Android doesn't let an app in the background open a
@@ -23,6 +26,7 @@ import androidx.core.content.ContextCompat
 object AgentInstallNotice {
     private const val CHANNEL_ID = "agent_installs"
     private const val PROGRESS_CHANNEL_ID = "agent_install_progress"
+    private const val OWN_CHANNEL_ID = "installs_waiting"
     private const val TAG = "agent-install"
 
     /** Android 16 extras, by name, so they work without a newer compile SDK. */
@@ -43,6 +47,9 @@ object AgentInstallNotice {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Updates started by AI agents", NotificationManager.IMPORTANCE_HIGH),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(OWN_CHANNEL_ID, "Waiting for you to install", NotificationManager.IMPORTANCE_HIGH),
         )
         manager.createNotificationChannel(
             NotificationChannel(PROGRESS_CHANNEL_ID, "AI agent update progress", NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -130,7 +137,7 @@ object AgentInstallNotice {
     }
 
     /** "Tap to install": opens Android's confirm screen. Replaces the progress notification of [pkg]. */
-    fun show(context: Context, pkg: String?, sessionId: Int, appName: String, confirm: Intent) {
+    fun show(context: Context, pkg: String?, sessionId: Int, appName: String, confirm: Intent, byAgent: Boolean) {
         if (!allowed(context)) return
         channels(context)
         val open = PendingIntent.getActivity(
@@ -139,10 +146,12 @@ object AgentInstallNotice {
             confirm,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, if (byAgent) CHANNEL_ID else OWN_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Tap to install the $appName update")
-            .setContentText("An AI agent downloaded it. Android asks before installing.")
+            .setContentTitle(if (byAgent) "Tap to install the $appName update" else "Tap to install $appName")
+            .setContentText(
+                if (byAgent) "An AI agent downloaded it. Android asks before installing." else "It's downloaded and ready.",
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setContentIntent(open)

@@ -14,6 +14,9 @@ sealed interface DownloadState {
     /** Handed to Android's installer; waiting for it to finish (it may be asking the user to confirm). */
     data object Installing : DownloadState
 
+    /** Android wants the person to confirm. The row has an Install button that opens its screen again. */
+    data object Confirm : DownloadState
+
     data class Failed(val message: String) : DownloadState
 }
 
@@ -34,6 +37,7 @@ object DownloadText {
             else -> "Starting download\u2026"
         }
         DownloadState.Installing -> "Installing\u2026 confirm on the Android screen if it asks"
+        DownloadState.Confirm -> "Downloaded. Tap Install to finish."
         is DownloadState.Failed -> state.message
     }
 
