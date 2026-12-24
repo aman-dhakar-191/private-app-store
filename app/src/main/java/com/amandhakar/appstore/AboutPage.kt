@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,11 +55,15 @@ fun AboutPage(
     updateDownload: DownloadState?,
     updateActions: DownloadActions,
     onCheck: () -> Unit,
+    onInsiderChange: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val icon = remember { AppIcons.installed(context, context.packageName, BuildConfig.VERSION_NAME) }
     fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    // Insider apps: the card stays out of sight until the version is tapped enough times, or while it is on.
+    var insider by remember { mutableStateOf(InsiderApps.shown(context)) }
+    var versionTaps by rememberSaveable { mutableStateOf(0) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -93,6 +98,9 @@ fun AboutPage(
                     "Version ${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // No ripple: the taps that reveal the insider switch are meant to be unnoticeable.
+                    modifier = Modifier.clickable(interactionSource = null, indication = null) { versionTaps++ }
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -136,6 +144,13 @@ fun AboutPage(
                 }
             }
 
+            if (insider || versionTaps >= InsiderApps.TAPS_TO_REVEAL) {
+                InsiderCard(insider) {
+                    insider = it
+                    onInsiderChange(it)
+                }
+            }
+
             SilentUpdatesCard()
             AgentsCard()
 
@@ -165,6 +180,28 @@ private fun LinkRow(text: String, onClick: () -> Unit) {
         Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
         Icon(StoreIcons.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** The hidden switch for apps marked insider in the catalog. */
+@Composable
+private fun InsiderCard(on: Boolean, onChange: (Boolean) -> Unit) {
+    GroupCard {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Show insider apps", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Lists the apps kept for insiders, and checks them for updates.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = on, onCheckedChange = onChange)
+        }
     }
 }
 

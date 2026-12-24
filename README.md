@@ -121,6 +121,11 @@ Add an entry to `catalog.json` and push to `main`. Friends see it on their next 
 
 - `minSdk` (optional) is the app's `minSdk`. On phones with an older Android version the
   store shows "Needs Android X+" instead of an Install button that would only fail.
+- `"audience": "insider"` (optional) hides the app everywhere in the store (list, app page, update
+  checks and the AI agent tools) unless **Show insider apps** is on. That switch is off by default and
+  appears in About after tapping the version number 7 times. It only tidies the store's screens:
+  the catalog and the app's releases stay public, so don't rely on it to keep anything secret.
+  Store versions from before this field still list the app.
 - `screenshots` (optional) is a list of pictures shown on the app's page: paths in this repo
   (for example `screenshots/com.example.app/1.png`) or `https://` addresses. See
   [Screenshots and version history](#screenshots-and-version-history).

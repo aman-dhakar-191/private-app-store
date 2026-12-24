@@ -87,6 +87,14 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Shows or hides the insider apps: hidden ones leave the list at once, then the list is read again. */
+    fun setInsiderShown(on: Boolean) {
+        val context = getApplication<Application>()
+        InsiderApps.setShown(context, on)
+        _state.update { it.copy(items = InsiderApps.visible(it.items, on) { item -> item.app.insider }) }
+        refresh()
+    }
+
     /**
      * Asks GitHub directly (one API call) whether there is a newer store, instead of reading the
      * release index, which can lag a few minutes. A newer release shows the usual update banner.
