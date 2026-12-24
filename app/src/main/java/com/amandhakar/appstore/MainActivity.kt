@@ -14,6 +14,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -108,7 +118,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun StoreScreen(vm: StoreViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -185,22 +195,117 @@ fun StoreScreen(vm: StoreViewModel = viewModel()) {
         return
     }
 
-    // An app's page replaces the list while it is open; Back returns to the list.
-    val open = state.openApp?.let { pkg -> state.items.firstOrNull { it.app.packageName == pkg } }
-    if (open != null) {
-        BackHandler(onBack = vm::closeApp)
-        AppPage(
-            open,
-            state.appChecks[open.app.packageName],
-            history = state.histories[open.app.packageName],
-            onLoadHistory = { vm.loadHistory(open) },
-            onBack = vm::closeApp,
-            actions = actionsFor(open),
-        )
-        return
+    // The failed row whose reason is open, by package name (the store's own for the store).
+    var detailsFor by rememberSaveable { mutableStateOf<String?>(null) }
+    detailsFor?.let { pkg ->
+        val store = pkg == BuildConfig.APPLICATION_ID
+        val item = if (store) null else state.items.firstOrNull { it.app.packageName == pkg }
+        val failed = (if (store) state.storeDownload else item?.download) as? DownloadState.Failed
+        if (failed == null) {
+            LaunchedEffect(pkg) { detailsFor = null }
+        } else {
+            FailureSheet(
+                name = item?.app?.name ?: "App Store",
+                message = failed.message,
+                actions = item?.let(actionsFor) ?: storeActions,
+                onClose = { detailsFor = null },
+            )
+        }
     }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+    // An app's page replaces the list while it is open; Back returns to the list. The app's icon
+    // travels from its row to the page, and back again.
+    val open = state.openApp?.let { pkg -> state.items.firstOrNull { it.app.packageName == pkg } }
+    BackHandler(enabled = open != null, onBack = vm::closeApp)
+    SharedTransitionLayout(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        AnimatedContent(
+            targetState = open?.app?.packageName,
+            transitionSpec = { fadeIn(tween(SCREEN_FADE_MS)) togetherWith fadeOut(tween(SCREEN_FADE_MS)) },
+            label = "screen",
+        ) { openPackage ->
+            val travel: @Composable (String) -> Modifier = { pkg ->
+                Modifier.sharedElement(
+                    rememberSharedContentState(key = "icon-$pkg"),
+                    animatedVisibilityScope = this@AnimatedContent,
+                    boundsTransform = SoftLanding,
+                )
+            }
+            if (openPackage != null) {
+                state.items.firstOrNull { it.app.packageName == openPackage }?.let { item ->
+                    AppPage(
+                        item,
+                        state.appChecks[openPackage],
+                        history = state.histories[openPackage],
+                        onLoadHistory = { vm.loadHistory(item) },
+                        onBack = vm::closeApp,
+                        actions = actionsFor(item),
+                        iconModifier = travel(openPackage),
+                    )
+                }
+            } else {
+                HomeList(
+                    state = state,
+                    vm = vm,
+                    experimentalTab = experimentalTab,
+                    onTab = { experimentalTab = it == HomeTab.Experimental },
+                    appsList = appsList,
+                    experimentalList = experimentalList,
+                    installAllowed = installAllowed,
+                    actionsFor = actionsFor,
+                    storeActions = storeActions,
+                    onAbout = { showAbout = true },
+                    onDetails = { detailsFor = it },
+                    travel = travel,
+                )
+            }
+        }
+    }
+}
+
+private const val SCREEN_FADE_MS = 250
+
+/** The design guide's soft landing: a gentle spring with a slight settle. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+private val SoftLanding = BoundsTransform { _, _ -> spring(dampingRatio = 0.8f, stiffness = 200f) }
+
+/** The list of apps, with its tabs, and Update all pinned to the bottom. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeList(
+    state: StoreState,
+    vm: StoreViewModel,
+    experimentalTab: Boolean,
+    onTab: (HomeTab) -> Unit,
+    appsList: LazyListState,
+    experimentalList: LazyListState,
+    installAllowed: Boolean,
+    actionsFor: (AppItem) -> DownloadActions,
+    storeActions: DownloadActions,
+    onAbout: () -> Unit,
+    onDetails: (String) -> Unit,
+    travel: @Composable (String) -> Modifier,
+) {
+    val context = LocalContext.current
+    val showTabs = HomeTabs.showTabs(state.items)
+    // Falls back to Apps if the experimental apps disappear from the catalog while that tab is open.
+    val tab = if (experimentalTab && showTabs) HomeTab.Experimental else HomeTab.Apps
+    val tabItems = HomeTabs.items(state.items, tab)
+    // The store's own update belongs to the Apps tab only.
+    val sections = HomeGrouping.group(tabItems, if (tab == HomeTab.Apps) state.storeUpdate else null)
+    val pending = UpdateAll.pending(tabItems)
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (state.updateAll != null || pending.size >= 2) {
+                UpdateAllBar(
+                    count = pending.size,
+                    run = state.updateAll,
+                    onUpdateAll = { if (canInstall(context)) vm.updateAll(experimental = tab == HomeTab.Experimental) else askInstallPermission(context) },
+                    onCancel = vm::cancelUpdateAll,
+                )
+            }
+        },
+    ) { padding ->
         // Keeps "Checked 4 min ago" fresh while the screen is open.
         val now by produceState(System.currentTimeMillis()) {
             while (true) {
@@ -208,13 +313,6 @@ fun StoreScreen(vm: StoreViewModel = viewModel()) {
                 value = System.currentTimeMillis()
             }
         }
-        val showTabs = HomeTabs.showTabs(state.items)
-        // Falls back to Apps if the experimental apps disappear from the catalog while that tab is open.
-        val tab = if (experimentalTab && showTabs) HomeTab.Experimental else HomeTab.Apps
-        val tabItems = HomeTabs.items(state.items, tab)
-        // The store's own update belongs to the Apps tab only.
-        val sections = HomeGrouping.group(tabItems, if (tab == HomeTab.Apps) state.storeUpdate else null)
-        val pending = UpdateAll.pending(tabItems)
         PullToRefreshBox(
             isRefreshing = state.loading,
             onRefresh = vm::refresh,
@@ -226,14 +324,14 @@ fun StoreScreen(vm: StoreViewModel = viewModel()) {
                 contentPadding = PaddingValues(bottom = 32.dp),
             ) {
                 item(key = "header") {
-                    HomeHeader(checkedText = TimeText.checked(now, state.checkedAtMillis), onAbout = { showAbout = true })
+                    HomeHeader(checkedText = TimeText.checked(now, state.checkedAtMillis), onAbout = onAbout)
                 }
                 if (showTabs) {
                     item(key = "tabs") {
                         HomeTabRow(
                             selected = tab,
                             updates = HomeTab.entries.associateWith { HomeTabs.updateCount(state.items, it, state.storeUpdate) },
-                            onSelect = { experimentalTab = it == HomeTab.Experimental },
+                            onSelect = onTab,
                         )
                     }
                     if (tab == HomeTab.Experimental) item(key = "experimental-notice") { ExperimentalNotice() }
@@ -265,24 +363,27 @@ fun StoreScreen(vm: StoreViewModel = viewModel()) {
                 }
                 if (sections.updates.isNotEmpty()) {
                     item(key = "updates-header") {
-                        SectionHeader("Updates", sections.updates.size) {
-                            if (state.updateAll != null || pending.size >= 2) {
-                                UpdateAllControl(
-                                    count = pending.size,
-                                    run = state.updateAll,
-                                    onUpdateAll = { if (canInstall(context)) vm.updateAll(experimental = tab == HomeTab.Experimental) else askInstallPermission(context) },
-                                    onCancel = vm::cancelUpdateAll,
-                                )
-                            }
-                        }
+                        SectionHeader("Updates", sections.updates.size)
                     }
                     item(key = "updates") {
                         GroupCard {
                             sections.updates.forEachIndexed { index, row ->
                                 if (index > 0) RowDivider()
                                 when (row) {
-                                    is HomeRow.App -> AppRow(row.item, onOpen = { vm.openApp(row.item) }, actions = actionsFor(row.item))
-                                    is HomeRow.Store -> StoreRow(row.release, state.storeDownload, storeActions, onOpen = { showAbout = true })
+                                    is HomeRow.App -> AppRow(
+                                        row.item,
+                                        onOpen = { vm.openApp(row.item) },
+                                        actions = actionsFor(row.item),
+                                        onDetails = { onDetails(row.item.app.packageName) },
+                                        iconModifier = travel(row.item.app.packageName),
+                                    )
+                                    is HomeRow.Store -> StoreRow(
+                                        row.release,
+                                        state.storeDownload,
+                                        storeActions,
+                                        onOpen = onAbout,
+                                        onDetails = { onDetails(BuildConfig.APPLICATION_ID) },
+                                    )
                                 }
                             }
                         }
@@ -294,7 +395,13 @@ fun StoreScreen(vm: StoreViewModel = viewModel()) {
                         GroupCard {
                             sections.installed.forEachIndexed { index, item ->
                                 if (index > 0) RowDivider()
-                                AppRow(item, onOpen = { vm.openApp(item) }, actions = actionsFor(item))
+                                AppRow(
+                                    item,
+                                    onOpen = { vm.openApp(item) },
+                                    actions = actionsFor(item),
+                                    onDetails = { onDetails(item.app.packageName) },
+                                    iconModifier = travel(item.app.packageName),
+                                )
                             }
                         }
                     }
@@ -305,7 +412,13 @@ fun StoreScreen(vm: StoreViewModel = viewModel()) {
                         GroupCard {
                             sections.notInstalled.forEachIndexed { index, item ->
                                 if (index > 0) RowDivider()
-                                AppRow(item, onOpen = { vm.openApp(item) }, actions = actionsFor(item))
+                                AppRow(
+                                    item,
+                                    onOpen = { vm.openApp(item) },
+                                    actions = actionsFor(item),
+                                    onDetails = { onDetails(item.app.packageName) },
+                                    iconModifier = travel(item.app.packageName),
+                                )
                             }
                         }
                     }
@@ -345,7 +458,7 @@ fun AppIcon(item: AppItem, size: Dp, modifier: Modifier = Modifier, placeholder:
     val installed = remember(packageName, item.installedVersion) {
         if (item.installedVersion != null) AppIcons.installed(context, packageName, item.installedVersion) else null
     }
-    val downloaded by produceState<Bitmap?>(initialValue = null, packageName, item.app.icon, installed == null) {
+    val downloaded by produceState<Bitmap?>(initialValue = AppIcons.cachedRemote(item.app), packageName, item.app.icon, installed == null) {
         if (installed == null) value = AppIcons.remote(context.applicationContext, item.app)
     }
     val bitmap = installed ?: downloaded

@@ -40,4 +40,12 @@ class PageStatusTest {
     @Test fun detailMarksABlankInstalledVersion() = assertEquals("Installed ?", PageStatus.detail("", true))
     @Test fun detailSaysWhenThereIsNoRelease() = assertEquals("No APK release yet", PageStatus.detail(null, false))
     @Test fun detailIsEmptyForANormalNotInstalledApp() = assertNull(PageStatus.detail(null, true))
+
+    @Test fun detailShowsTheStepOfAnUpdate() =
+        assertEquals("0.3.0 \u2192 0.4.0", PageStatus.detail("0.3.0", true, "0.4.0", updateAvailable = true))
+
+    @Test fun detailSaysAnEarlyBuildMayBreak() {
+        assertEquals("Installed 0.4.0 \u00b7 an early build, may break", PageStatus.detail("0.4.0", true, early = true))
+        assertEquals("An early build, may break", PageStatus.detail(null, true, early = true))
+    }
 }
