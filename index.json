@@ -1,0 +1,180 @@
+{
+  "releases": {
+    "aman-dhakar-191/AgentBridge": {
+      "apkSize": 29549338,
+      "apkUrl": "https://github.com/aman-dhakar-191/AgentBridge/releases/download/v0.17.0/agent-bridge-0.17.0.apk",
+      "notes": "New look from the design guide: connect button with the Light stream start animation, tabs Connector, Apps, Console, reason-first activity log and confirm questions, form console.",
+      "sha256": "d7b1e97741c83f6f19a85faa46f48fae509adbbaf10035502e8811a1082baf68",
+      "tag": "v0.17.0",
+      "version": "0.17.0"
+    },
+    "aman-dhakar-191/Androvia": {
+      "apkSize": 24743734,
+      "apkUrl": "https://github.com/aman-dhakar-191/Androvia/releases/download/v1.1.0/androvia-1.1.0.apk",
+      "notes": "## What's Changed\n* Phase 3: client identity, pairing, scopes, revocation and audit by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Androvia/pull/7\n* Phase 4: MCP gateway by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Androvia/pull/8\n* Phase 4: stdio MCP bridge (mcpbridge) by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Androvia/pull/9\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Androvia/compare/v1.0.1...v1.1.0",
+      "sha256": "e652c0506d93383ec5bc6b2fbaaa6e72936df751ff512c29dfc7622049b8b116",
+      "tag": "v1.1.0",
+      "version": "1.1.0"
+    },
+    "aman-dhakar-191/Apkforge": {
+      "apkSize": 9480532,
+      "apkUrl": "https://github.com/aman-dhakar-191/Apkforge/releases/download/v0.21.0/apkforge-0.21.0.apk",
+      "notes": "AI agents: Agent Tools SDK 0.17.0 (approval pop-ups lead with the reason).\n\n## What's Changed\n* AI agents: move to Agent Tools SDK 0.17.0 by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Apkforge/pull/26\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Apkforge/compare/v0.20.0...v0.21.0",
+      "sha256": "05f4986e6c7b6d7125f3c0d40a7e9d12057603cb294be0212dcea454587a99c9",
+      "tag": "v0.21.0",
+      "version": "0.21.0"
+    },
+    "aman-dhakar-191/Chronix#companion-v": {
+      "apkSize": 5025777,
+      "apkUrl": "https://github.com/aman-dhakar-191/Chronix/releases/download/companion-v0.13.0/app-release.apk",
+      "notes": "",
+      "sha256": "84eaf93c28ad319c2b83f95c7c35d71967725e563848aba7d107209455df5e88",
+      "tag": "companion-v0.13.0",
+      "version": "0.13.0"
+    },
+    "aman-dhakar-191/Chronix#inspector-v": {
+      "apkSize": 2676936,
+      "apkUrl": "https://github.com/aman-dhakar-191/Chronix/releases/download/inspector-v0.2.4/app-release.apk",
+      "notes": "",
+      "sha256": "5ce8ae4425c4da75479d73577633de930f369fcc5f4c085c42bcf5255a601329",
+      "tag": "inspector-v0.2.4",
+      "version": "0.2.4"
+    },
+    "aman-dhakar-191/Contacts": {
+      "apkSize": 49774929,
+      "apkUrl": "https://github.com/aman-dhakar-191/Contacts/releases/download/v0.8.1/contacts-0.8.1.apk",
+      "notes": "Agent Tools SDK 0.17.0: the approval pop-up for an agent call or contact change leads with the agent's reason, and its button says Call, Add or Edit.",
+      "sha256": "3bfb2534f1f44df08c868718709112f059cce0ff9d50b969d674bb86485d9624",
+      "tag": "v0.8.1",
+      "version": "0.8.1"
+    },
+    "aman-dhakar-191/Lumora": {
+      "apkSize": 47122277,
+      "apkUrl": "https://github.com/aman-dhakar-191/Lumora/releases/download/v1.42.10/Lumora-1.42.10.apk",
+      "notes": "Lumora 1.42.10 — a private, local-first Android photo gallery.\n\n- Signed universal APK for Android 8.0+\n- Photos stay on-device; no cloud upload.\n- SHA-256 checksum attached.\n\n\n## What's Changed\n* Ask on the phone before adding to MemoryBook (SDK 0.17.0) by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Lumora/pull/86\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Lumora/compare/v1.42.9...v1.42.10",
+      "sha256": "c6c6ae605056afc08192aaf023bd72ed9c258710b01c8f4af2e0339123a760a7",
+      "tag": "v1.42.10",
+      "version": "1.42.10"
+    },
+    "aman-dhakar-191/Lumora#stable-v": {
+      "apkSize": 2781916,
+      "apkUrl": "https://github.com/aman-dhakar-191/Lumora/releases/download/stable-v1.42.7/Lumora-stable-1.42.7.apk",
+      "notes": "Lumora 1.42.7: a private photo gallery that keeps your photos on your phone.\n\n- For Android 8.0 and newer.\n- SHA-256 checksum attached.\n",
+      "sha256": "b2de9968d3aba14686d8c12e05f26852307dbc31151b162022b9d81a35fd8c13",
+      "tag": "stable-v1.42.7",
+      "version": "1.42.7"
+    },
+    "aman-dhakar-191/Mindscroll": {
+      "apkSize": 10619726,
+      "apkUrl": "https://github.com/aman-dhakar-191/Mindscroll/releases/download/v1.19.1/mindscroll-1.19.1.apk",
+      "notes": "Experiment: a second accessibility entry, \"Mindscroll bank test (experimental)\", that cannot read the screen, to check whether bank apps open with it on. The reel counter is unchanged.\n\n## What's Changed\n* Bank test: experimental accessibility service that can't read the screen by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Mindscroll/pull/44\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Mindscroll/compare/v1.19.0...v1.19.1",
+      "sha256": "fb66c2db3a220da4f4a7433ef46d7b0e75a1ccacd5a36a9ff4be93cd7f3355fb",
+      "tag": "v1.19.1",
+      "version": "1.19.1"
+    },
+    "aman-dhakar-191/Mindscroll#banklab-v": {
+      "apkSize": 690428,
+      "apkUrl": "https://github.com/aman-dhakar-191/Mindscroll/releases/download/banklab-v0.1.1/bank-lab-0.1.1.apk",
+      "notes": "A small test app with three do-nothing accessibility services, for finding out what makes a bank app refuse to open. It is not Mindscroll.",
+      "sha256": "91e11e6b2f5197ab584e1f085f7f727be8814087194a6e7732a32726da832086",
+      "tag": "banklab-v0.1.1",
+      "version": "0.1.1"
+    },
+    "aman-dhakar-191/Mindscroll#islandlab-v": {
+      "apkSize": 699084,
+      "apkUrl": "https://github.com/aman-dhakar-191/Mindscroll/releases/download/islandlab-v0.1.4/island-lab-0.1.4.apk",
+      "notes": "A small test app for the phone's own island / Live Update chip. It is not Mindscroll.",
+      "sha256": "9e8c0430bbd16fafba2bacbed0e7291453d86ea01ba771a9a697ed5b72af5857",
+      "tag": "islandlab-v0.1.4",
+      "version": "0.1.4"
+    },
+    "aman-dhakar-191/Pinpoint": {
+      "apkSize": 63896423,
+      "apkUrl": "https://github.com/aman-dhakar-191/Pinpoint/releases/download/v0.21.1/pinpoint-0.21.1.apk",
+      "notes": "Updates the Agent Tools SDK to 0.17.0. Nothing visible changes in Pinpoint.\n\n## What's Changed\n* Move to Agent Tools SDK 0.17.0 by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Pinpoint/pull/32\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Pinpoint/compare/v0.21.0...v0.21.1",
+      "sha256": "3404bf57e2a2c36f19bab8e2d7e6b464bb99dcf91d3f193ad31c030a4da5e782",
+      "tag": "v0.21.1",
+      "version": "0.21.1"
+    },
+    "aman-dhakar-191/Reelix": {
+      "apkSize": 19016017,
+      "apkUrl": "https://github.com/aman-dhakar-191/Reelix/releases/download/v0.5.0/Reelix-0.5.0.apk",
+      "notes": "Reelix 0.5.0: save Instagram reels to your gallery.\n\n- Signed universal APK for Android 10+\n- Uses Instagram's own website calls, so it can break when Instagram changes things.\n- SHA-256 checksum attached.\n\n\n## What's Changed\n* Save a photo post's song by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Reelix/pull/6\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Reelix/compare/v0.4.1...v0.5.0",
+      "sha256": "5bce1bbbf5d2063a0d853cf59f3f934f0129f34f8e2a3442fdd09f57e26fcbf6",
+      "tag": "v0.5.0",
+      "version": "0.5.0"
+    },
+    "aman-dhakar-191/Sonique": {
+      "apkSize": 13205036,
+      "apkUrl": "https://github.com/aman-dhakar-191/Sonique/releases/download/v0.6.1/Sonique-0.6.1.apk",
+      "notes": "Sonique 0.6.1, a personal music player.\n\n- Signed universal APK for Android 8.0+\n- Plays YouTube Music through InnerTube; it can break when YouTube changes things.\n- Cuts clips from songs on the phone or from Jamendo downloads and sets them as sounds.\n- SHA-256 checksum attached.\n\n\n## What's Changed\n* Agent tools: show whether a Jamendo song can be fetched, fix escaped names by @aman-dhakar-191 in https://github.com/aman-dhakar-191/Sonique/pull/15\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/Sonique/compare/v0.6.0...v0.6.1",
+      "sha256": "c2733933fce6cfc90b15de9d94308a07992735c5d9936921160cc0aef50f11b6",
+      "tag": "v0.6.1",
+      "version": "0.6.1"
+    },
+    "aman-dhakar-191/documents-android": {
+      "apkSize": 19409972,
+      "apkUrl": "https://github.com/aman-dhakar-191/documents-android/releases/download/v0.30.1/documents-0.30.1.apk",
+      "notes": "Library: the Text chip now also lists text files received on WhatsApp and WhatsApp Business (their WhatsApp Documents folder, new and old locations).\n\n## What's Changed\n* Library: Text chip also lists WhatsApp's received documents by @aman-dhakar-191 in https://github.com/aman-dhakar-191/documents-android/pull/42\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/documents-android/compare/v0.30.0...v0.30.1",
+      "sha256": "ebd1d003327ae3b7011e10a5b412f7e7ad994c17aa2932b1a2b65562924a920d",
+      "tag": "v0.30.1",
+      "version": "0.30.1"
+    },
+    "aman-dhakar-191/glimpse": {
+      "apkSize": 5844384,
+      "apkUrl": "https://github.com/aman-dhakar-191/glimpse/releases/download/v0.57.1/Glimpse-v0.57.1.apk",
+      "notes": "## What's Changed\n* Use standard vX.Y.Z release versions by @aman-dhakar-191 in https://github.com/aman-dhakar-191/glimpse/pull/112\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/glimpse/compare/v0.57.0-build272...v0.57.1",
+      "sha256": "ab425d3f568d62a95f8825dbc232b8d44a75046328ce2626577e288da350c2de",
+      "tag": "v0.57.1",
+      "version": "0.57.1"
+    },
+    "aman-dhakar-191/inkbound-jianghu": {
+      "apkSize": 51587517,
+      "apkUrl": "https://github.com/aman-dhakar-191/inkbound-jianghu/releases/download/v0.1.2/jianghu-chain-0.1.2.apk",
+      "notes": "Fixes the crash when opening the game. Voices now use the phone's default text-to-speech voice; if speech ever crashes, the next launch turns voice off and plays with subtitles.\n\n## What's Changed\n* Fix crash on start: stop asking Android for its text-to-speech voices by @aman-dhakar-191 in https://github.com/aman-dhakar-191/inkbound-jianghu/pull/3\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/inkbound-jianghu/compare/v0.1.1...v0.1.2",
+      "sha256": "b853ab36b1ff414365eea7c9ddf62439267943bc2a612d2354a1ff7ee1b0da7f",
+      "tag": "v0.1.2",
+      "version": "0.1.2"
+    },
+    "aman-dhakar-191/keystore-runner": {
+      "apkSize": 8926513,
+      "apkUrl": "https://github.com/aman-dhakar-191/keystore-runner/releases/download/v1.0.0/KeystoreRunner-1.0.0.apk",
+      "notes": "Keystore Runner 1.0.0: start the Generate signing key workflow from your phone.\n\n- Signed universal APK for Android 8.0+\n- SHA-256 checksum attached.\n\n\n## What's Changed\n* Keystore Runner v1: start the signing key workflow from a widget by @aman-dhakar-191 in https://github.com/aman-dhakar-191/keystore-runner/pull/1\n\n## New Contributors\n* @aman-dhakar-191 made their first contribution in https://github.com/aman-dhakar-191/keystore-runner/pull/1\n\n**Full Changelog**: https://github.com/aman-dhakar-191/keystore-runner/commits/v1.0.0",
+      "sha256": "9132321063ca6ff61e4ce2b869986d45ba86d8139557d9484fc133d9d8ac22de",
+      "tag": "v1.0.0",
+      "version": "1.0.0"
+    },
+    "aman-dhakar-191/passkey-provider-android": {
+      "apkSize": 5813957,
+      "apkUrl": "https://github.com/aman-dhakar-191/passkey-provider-android/releases/download/v2.2.0/passkey-provider-2.2.0.apk",
+      "notes": "**Full Changelog**: https://github.com/aman-dhakar-191/passkey-provider-android/compare/v2.1.3...v2.2.0",
+      "sha256": "ea856a76d8f586a3a42afeb1284234dcf659665365599b68f1298b4c24f60797",
+      "tag": "v2.2.0",
+      "version": "2.2.0"
+    },
+    "aman-dhakar-191/passkey-provider-android#cryptolab-v": {
+      "apkSize": 25538807,
+      "apkUrl": "https://github.com/aman-dhakar-191/passkey-provider-android/releases/download/cryptolab-v0.1.0/crypto-lab-0.1.0.apk",
+      "notes": "Crypto Lab: an experiment app for sending data to another phone over an encrypted channel\n(Wi-Fi or Bluetooth, paired by QR code or a 6-digit code). It is not Passkey Vault.\nMarked as a pre-release on purpose, so Passkey Vault's updater ignores it.\n\nInstall the APK on two Android 14+ phones; see cryptolab/README.md for how to try it.\n\n\n## What's Changed\n* Crypto Lab: release workflow like the demo's by @aman-dhakar-191 in https://github.com/aman-dhakar-191/passkey-provider-android/pull/55\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/passkey-provider-android/compare/demo-v1.0.3...cryptolab-v0.1.0",
+      "sha256": "99f275b62826b56799d3863015f3ab3d92563c3485547024f6aded4e77087780",
+      "tag": "cryptolab-v0.1.0",
+      "version": "0.1.0"
+    },
+    "aman-dhakar-191/passkey-provider-android#demo-v": {
+      "apkSize": 25002831,
+      "apkUrl": "https://github.com/aman-dhakar-191/passkey-provider-android/releases/download/demo-v1.0.3/passkey-demo-1.0.3.apk",
+      "notes": "Passkey Demo: a test app for trying passkeys the way other apps use them. It is not Passkey Vault.\nMarked as a pre-release on purpose, so Passkey Vault's updater ignores it.\n\n`assetlinks.json` is the file the demo's site must publish at `/.well-known/assetlinks.json`.\n\n\n## What's Changed\n* Crypto Lab: experimental app for secure phone-to-phone transfer by @aman-dhakar-191 in https://github.com/aman-dhakar-191/passkey-provider-android/pull/54\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/passkey-provider-android/compare/v1.3.8...demo-v1.0.3",
+      "sha256": "f9bf710369761f75552605a7cde8d53cce2ee1026a0584a207fde093a6e6a052",
+      "tag": "demo-v1.0.3",
+      "version": "1.0.3"
+    }
+  },
+  "store": {
+    "apkSize": 7768011,
+    "apkUrl": "https://github.com/aman-dhakar-191/private-app-store/releases/download/v0.19.1/app-store-0.19.1.apk",
+    "notes": "Moves to Agent Tools SDK 0.17.0. No visible change in the store.\n\n## What's Changed\n* Move to Agent Tools SDK 0.17.0 by @aman-dhakar-191 in https://github.com/aman-dhakar-191/private-app-store/pull/59\n\n\n**Full Changelog**: https://github.com/aman-dhakar-191/private-app-store/compare/v0.19.0...v0.19.1",
+    "sha256": "8ba763e84cf7fea2140abae429210febb65c6ab1c6e8397d8f655dd1e409d4d2",
+    "tag": "v0.19.1",
+    "version": "0.19.1"
+  }
+}
