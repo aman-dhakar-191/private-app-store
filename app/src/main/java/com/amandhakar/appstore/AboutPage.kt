@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.amandhakar.agenttools.AgentTools
 
 /** About: the store's icon and version, a card to check for (or install) an update, and links. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -275,7 +276,33 @@ private fun AgentsCard() {
                     }
                 }
             }
+            // Always there, so what agents did can still be looked up after the switch is off.
+            RowDivider()
+            AgentAppsRow { AgentTools.openAccessSettings(context) }
         }
+    }
+}
+
+/** Opens the SDK's Agent access screen: the agent apps allowed, and what each one did. */
+@Composable
+private fun AgentAppsRow(onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .clickable(onClickLabel = "Open Agent access", role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Agent apps", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Who is allowed, and what they did",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Icon(StoreIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
