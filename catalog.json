@@ -64,8 +64,7 @@
       "package": "io.github.amandhakar.contacts",
       "repo": "aman-dhakar-191/Contacts",
       "description": "Contacts, dialer, call history, incoming calls and call recording. Replaces your phone app when set as default, so try it on a spare phone first.",
-      "minSdk": 29,
-      "experimental": true
+      "minSdk": 29
     },
     {
       "name": "Agent Bridge",
@@ -80,16 +79,14 @@
       "package": "io.github.amandhakar.pinpoint",
       "repo": "aman-dhakar-191/Pinpoint",
       "description": "A map app built on Google Maps. Search for places or tap one to pin it, save Home, Work and favourites, and get turn-by-turn navigation by car, two-wheeler or on foot. Follow a friend who shares their live location, or meet in the middle.",
-      "minSdk": 26,
-      "experimental": true
+      "minSdk": 26
     },
     {
       "name": "Sonique",
       "package": "io.github.amandhakar.sonique",
       "repo": "aman-dhakar-191/Sonique",
       "description": "A music player for YouTube Music: search, play in the background with notification controls, a queue that fills with similar songs, and a liked-songs list. Spotify may come later.",
-      "minSdk": 26,
-      "experimental": true
+      "minSdk": 26
     },
     {
       "name": "Keystore Runner",
@@ -104,8 +101,7 @@
       "package": "io.github.amandhakar.reelix",
       "repo": "aman-dhakar-191/Reelix",
       "description": "Saves Instagram reels to your gallery: share a reel to Reelix from Instagram, or paste its link. Public reels only for now.",
-      "minSdk": 29,
-      "experimental": true
+      "minSdk": 29
     }
   ],
   "prereleaseApps": [
