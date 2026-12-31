@@ -167,6 +167,15 @@
       "description": "Companion app for the Titan Crest watch: connects over Bluetooth and keeps a background link. Time sync, notifications and custom faces are coming.",
       "minSdk": 26,
       "experimental": true
+    },
+    {
+      "name": "Agent voice test",
+      "package": "io.github.amandhakar.agentapp",
+      "repo": "aman-dhakar-191/AgentBridge",
+      "tagPrefix": "agent-v",
+      "description": "Offline voice input in Hindi/Hinglish or English: tap Speak, then edit the text. Agents you allow can also turn voice notes and recordings into text. Not Agent Bridge.",
+      "minSdk": 29,
+      "experimental": true
     }
   ]
 }
